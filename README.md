@@ -10,11 +10,11 @@ already record.
   <img src="docs/neon-hud-expanded-details.png" width="420" alt="The card flipped to Claude Code: 5-hour limit 64%, weekly 21%, token share by model, 4 sessions, 281 tool calls, 96% cache hit, and tokens per hour" />
 </p>
 <p>
-  <img src="docs/paper-compact-summary.png" width="270" alt="The compact card in the Paper skin: one row per agent with its limit, and 37M tokens today" />
+  <img src="docs/receipt-compact-summary.png" width="270" alt="The compact card in the Receipt skin: one line item per agent with its limit bar, and 37M tokens today" />
   <img src="docs/terminal-expanded-settings.png" width="420" alt="Settings in the Terminal skin: toggles for reset times and always on top, and the skin list" />
 </p>
 
-<sub>Neon HUD, Paper and Terminal, rendered from the test fixture.</sub>
+<sub>Neon HUD, Receipt and Terminal, rendered from the test fixture.</sub>
 
 ## Supported agents
 

@@ -1,0 +1,382 @@
+/* The shadow lives on a wrapper: a mask would cut off a shadow drawn by the paper itself. */
+.receipt-shadow {
+  height: 100%;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.3));
+}
+
+.receipt-paper {
+  --receipt-rule: color-mix(in srgb, var(--tb-muted) 45%, var(--tb-surface));
+  position: relative;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 24px 28px 22px;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--tb-mono);
+  color: var(--tb-text);
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(0, 0, 0, 0.035), transparent 60%),
+    var(--tb-surface);
+  /* Torn edges, top and bottom. */
+  -webkit-mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 14px 51% repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 14px 51% repeat-x;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 14px 51% repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 14px 51% repeat-x;
+}
+
+.receipt-compact .receipt-paper {
+  padding: 20px 22px 18px;
+}
+
+.receipt-head {
+  text-align: center;
+}
+
+.receipt-brand {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+}
+
+.receipt-brand-left {
+  letter-spacing: 0.2em;
+}
+
+.receipt-sub {
+  margin-top: 4px;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--tb-muted);
+}
+
+.receipt-rule {
+  border: 0;
+  border-top: 1.5px dashed var(--receipt-rule);
+  margin: 12px 0;
+}
+
+.receipt-compact .receipt-rule {
+  margin: 10px 0 8px;
+}
+
+.receipt-empty {
+  margin: 8px 0;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--tb-muted);
+}
+
+.receipt-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.receipt-compact .receipt-items {
+  gap: 6px;
+}
+
+.receipt-item {
+  display: block;
+  width: calc(100% + 12px);
+  margin: 0 -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+.receipt-item-button {
+  cursor: pointer;
+}
+
+.receipt-item-button:hover {
+  background: color-mix(in srgb, var(--tb-text) 6%, transparent);
+}
+
+.receipt-item-button:focus-visible,
+.receipt-stamp:focus-visible {
+  outline: 2px solid var(--tb-accent);
+  outline-offset: 1px;
+}
+
+.receipt-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.receipt-line-sm {
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+.receipt-dots {
+  flex: 1;
+  min-width: 12px;
+  border-bottom: 1.5px dotted var(--receipt-rule);
+  transform: translateY(-3px);
+}
+
+.receipt-chevron {
+  color: var(--tb-muted);
+}
+
+.receipt-meta {
+  display: block;
+  margin-top: 5px;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--tb-muted);
+}
+
+.receipt-limit {
+  display: grid;
+  grid-template-columns: 9ch minmax(80px, 150px) 4.5ch 1fr;
+  align-items: center;
+  column-gap: 8px;
+}
+
+.receipt-compact .receipt-limit {
+  grid-template-columns: 9ch 1fr 4.5ch;
+}
+
+.receipt-limit-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.receipt-bar {
+  position: relative;
+  height: 8px;
+  border: 1.2px solid var(--tb-text);
+  border-radius: 1px;
+}
+
+.receipt-bar i {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  left: 1px;
+  max-width: calc(100% - 2px);
+  background: repeating-linear-gradient(135deg, var(--tb-text) 0 2px, transparent 2px 4px);
+}
+
+.receipt-pct {
+  text-align: right;
+  font-weight: 700;
+  color: var(--tb-text);
+}
+
+.receipt-reset {
+  white-space: nowrap;
+}
+
+.receipt-warn .receipt-bar {
+  border-color: var(--tb-accent);
+}
+
+.receipt-warn .receipt-bar i {
+  background: repeating-linear-gradient(135deg, var(--tb-accent) 0 2px, transparent 2px 4px);
+}
+
+.receipt-warn .receipt-pct {
+  color: var(--tb-accent);
+}
+
+.receipt-total {
+  display: flex;
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.receipt-compact .receipt-total {
+  font-size: 13px;
+}
+
+.receipt-small {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--tb-muted);
+}
+
+.receipt-small-ink {
+  margin-top: 0;
+  color: var(--tb-text);
+}
+
+.receipt-label {
+  margin-bottom: 6px;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--tb-muted);
+}
+
+.receipt-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.receipt-thanks {
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  line-height: 1.6;
+  text-align: right;
+  color: var(--tb-muted);
+}
+
+.receipt-week {
+  display: flex;
+  gap: 4px;
+}
+
+.receipt-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 28px;
+}
+
+.receipt-day-track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 48px;
+  border-bottom: 1.5px solid var(--tb-text);
+}
+
+.receipt-day-bar {
+  width: 100%;
+  background: var(--tb-text);
+}
+
+.receipt-day:last-child .receipt-day-bar {
+  background: repeating-linear-gradient(135deg, var(--tb-text) 0 2px, transparent 2px 4px);
+  box-shadow: inset 0 0 0 1.2px var(--tb-text);
+}
+
+.receipt-day-name {
+  font-size: 9px;
+  color: var(--tb-muted);
+}
+
+.receipt-barcode {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 34px;
+}
+
+.receipt-barcode span {
+  width: 4px;
+  background: var(--tb-text);
+}
+
+.receipt-barcode .receipt-barcode-thin {
+  width: 1px;
+  opacity: 0.5;
+}
+
+/* ---------- details ---------- */
+
+.receipt-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.receipt-stamp {
+  flex: none;
+  padding: 7px 10px;
+  border: 2px solid var(--tb-accent);
+  border-radius: 3px;
+  background: none;
+  color: var(--tb-accent);
+  font: 700 10px/1 var(--tb-mono);
+  letter-spacing: 0.16em;
+  transform: rotate(-3deg);
+  cursor: pointer;
+}
+
+.receipt-stamp:hover {
+  background: color-mix(in srgb, var(--tb-accent) 8%, transparent);
+}
+
+.receipt-cols {
+  display: flex;
+  gap: 26px;
+}
+
+.receipt-cols > section {
+  flex: 1;
+  min-width: 0;
+}
+
+.receipt-cols .receipt-limit {
+  grid-template-columns: 1fr 4.5ch;
+  grid-template-areas: 'label pct' 'bar bar' 'reset reset';
+  row-gap: 3px;
+  margin: 0 0 8px;
+}
+
+.receipt-cols .receipt-limit-label {
+  grid-area: label;
+}
+
+.receipt-cols .receipt-bar {
+  grid-area: bar;
+}
+
+.receipt-cols .receipt-pct {
+  grid-area: pct;
+}
+
+.receipt-cols .receipt-reset {
+  grid-area: reset;
+}
+
+.receipt-compact .receipt-cols {
+  flex-direction: column;
+  gap: 10px;
+}
+
+.receipt-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 10px;
+  margin: 0 0 12px;
+  font-size: 12px;
+}
+
+.receipt-grid dt,
+.receipt-grid dd {
+  margin: 0;
+}
+
+.receipt-grid dd {
+  text-align: right;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .receipt-item-button,
+  .receipt-stamp {
+    transition: background 120ms ease;
+  }
+}

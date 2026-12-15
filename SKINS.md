@@ -8,10 +8,10 @@ against the rules on this page.
 There are two ways to make one:
 
 - **A theme** (5 minutes, no code): a `manifest.json` with your colours, fonts and
-  corner radius, drawn by an existing skin's layout. Paper and Terminal are themes
-  on the Neon HUD layout.
+  corner radius, drawn by an existing skin's layout. Terminal is a theme on the
+  Neon HUD layout.
 - **A full skin**: your own React component and CSS, drawing both faces however
-  you like.
+  you like. Neon HUD and Receipt are full skins.
 
 - [Quick start: a theme](#quick-start-a-theme)
 - [Quick start: a full skin](#quick-start-a-full-skin)
@@ -29,7 +29,7 @@ There are two ways to make one:
 ```bash
 git clone https://github.com/samanthajeet/token-booth && cd token-booth
 npm install
-cp -R skins/paper skins/my-theme          # your skin's id: kebab-case
+cp -R skins/terminal skins/my-theme         # your skin's id: kebab-case
 ```
 
 1. In `skins/my-theme/manifest.json`, set `id` to `my-theme`, fill in `name`,

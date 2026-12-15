@@ -1,0 +1,20 @@
+{
+  "id": "receipt",
+  "name": "Receipt",
+  "author": "samanthajeet",
+  "description": "A thermal-paper receipt: agents as line items, limits as ink bars, and an itemised receipt on the flip side.",
+  "version": "1.0.0",
+  "apiVersion": 2,
+  "theme": {
+    "dark": false,
+    "surface": "#fbf8f1",
+    "text": "#1f1d1a",
+    "muted": "#5f5a50",
+    "accent": "#b4361c",
+    "live": "#2f7d3c",
+    "agents": ["#b4361c", "#1f5f8b", "#6b4a9a", "#2f7d3c"],
+    "fontFamily": "'SF Mono', ui-monospace, Menlo, monospace",
+    "monoFamily": "'SF Mono', ui-monospace, Menlo, monospace",
+    "radius": 4
+  }
+}
