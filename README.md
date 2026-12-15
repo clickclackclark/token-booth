@@ -41,7 +41,7 @@ curl -fsSL https://raw.githubusercontent.com/samanthajeet/token-booth/main/insta
 
 This downloads the latest release, puts **Token Booth** in **Applications** and
 opens it. macOS doesn't block apps installed this way, so there are no extra
-steps. Run it again to update. [Read the script](install.sh) first if you like.
+steps. [Read the script](install.sh) first if you like.
 
 ### From the DMG
 
@@ -63,6 +63,13 @@ after a blocked launch.
 Either way, the widget appears in the top-right corner of your screen, and
 **◉** appears in the menu bar. It finds the agents you already use.
 
+### Updating
+
+When a new version is out, a dot appears on the settings gear and **Update
+available** appears in the ◉ menu. Settings shows both ways to update: copy the
+Terminal command above and run it again (no security prompts), or download the
+new DMG, replace the app, and go through **Open Anyway** once more.
+
 ## Using it
 
 - **Drag** the widget anywhere; it remembers where you put it.
@@ -80,8 +87,12 @@ Either way, the widget appears in the top-right corner of your screen, and
 
 - **Read-only.** Token Booth never writes to your agents' files or settings, and
   installs no hooks.
-- **Local only.** Nothing is sent anywhere. Skins can't make network requests;
-  the page's Content Security Policy blocks them, and CI rejects skins that try.
+- **Your usage stays on your Mac.** Token counts, limits and logs are never
+  sent anywhere. Skins can't make network requests; the page's Content Security
+  Policy blocks them, and CI rejects skins that try.
+- **One update check a day.** Token Booth asks GitHub for the latest release
+  version, which sends nothing but the request itself (GitHub sees your IP
+  address). Turn it off in Settings with **Check for updates**.
 - **`claude -p /usage`** is answered by the Claude Code CLI itself. It makes no
   model call and uses no tokens.
 
@@ -110,6 +121,12 @@ git clone https://github.com/samanthajeet/token-booth
 cd token-booth
 npm install
 npm run dev
+```
+
+To see the update notice, pretend to be an older version (from source only):
+
+```bash
+TOKEN_BOOTH_PRETEND_VERSION=0.0.1 npm run dev
 ```
 
 ### Releasing

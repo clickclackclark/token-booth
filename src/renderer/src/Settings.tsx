@@ -1,5 +1,9 @@
+import { useState } from 'react';
 import { useHeight } from './useHeight';
 import type { Preferences, SkinManifest } from '@token-booth/skin-api';
+import type { UpdateInfo } from '../../shared/widget';
+
+const INSTALL_COMMAND = 'curl -fsSL https://raw.githubusercontent.com/samanthajeet/token-booth/main/install.sh | bash';
 
 interface Props {
   skins: SkinManifest[];
@@ -7,13 +11,17 @@ interface Props {
   preferences: Preferences;
   alwaysOnTop: boolean;
   launchAtLogin: boolean | null;
+  version: string;
+  checkForUpdates: boolean;
+  update: UpdateInfo | null;
   onClose(): void;
   /** Reports the panel's height, which can be more than the card's. */
   onHeight(height: number): void;
 }
 
 /** The settings page is the app's, drawn in the active skin's theme, so no skin can break it. */
-export function Settings({ skins, activeSkinId, preferences, alwaysOnTop, launchAtLogin, onClose, onHeight }: Props) {
+export function Settings(props: Props) {
+  const { skins, activeSkinId, preferences, alwaysOnTop, launchAtLogin, version, checkForUpdates, update, onClose, onHeight } = props;
   const panel = useHeight<HTMLElement>(onHeight);
   return (
     <section ref={panel} className="tb-settings" aria-label="Settings">
@@ -25,6 +33,8 @@ export function Settings({ skins, activeSkinId, preferences, alwaysOnTop, launch
           </svg>
         </button>
       </header>
+
+      {update && <UpdateNotice update={update} version={version} />}
 
       <div className="tb-settings-body">
         <div className="tb-settings-column">
@@ -46,6 +56,12 @@ export function Settings({ skins, activeSkinId, preferences, alwaysOnTop, launch
             on={launchAtLogin ?? false}
             disabled={launchAtLogin === null}
             onChange={(on) => window.tokenBooth.setLaunchAtLogin(on)}
+          />
+          <Toggle
+            label="Check for updates"
+            description={`Asks GitHub once a day · v${version}`}
+            on={checkForUpdates}
+            onChange={(on) => window.tokenBooth.setCheckForUpdates(on)}
           />
         </div>
 
@@ -73,6 +89,50 @@ export function Settings({ skins, activeSkinId, preferences, alwaysOnTop, launch
           </ul>
           <button type="button" className="tb-add-skin" onClick={() => window.tokenBooth.openSkinGuide()}>
             + ADD YOUR OWN SKIN
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function UpdateNotice({ update, version }: { update: UpdateInfo; version: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    void window.tokenBooth.copyInstallCommand().then(() => setCopied(true));
+  };
+  return (
+    <section className="tb-update" aria-labelledby="tb-update-title">
+      <div className="tb-update-head">
+        <h3 id="tb-update-title">
+          UPDATE AVAILABLE · v{update.version} <span className="tb-update-current">(YOU HAVE v{version})</span>
+        </h3>
+        <button type="button" className="tb-link" onClick={() => window.tokenBooth.openReleaseNotes()}>
+          What's new
+        </button>
+      </div>
+      <div className="tb-update-options">
+        <div className="tb-update-option">
+          <div className="tb-toggle-label">In Terminal (quickest)</div>
+          <code className="tb-update-command">{INSTALL_COMMAND}</code>
+          <div className="tb-toggle-description tb-update-long">Paste it into Terminal. It quits this app, installs the update and reopens it, with no security prompts.</div>
+          <div className="tb-toggle-description tb-update-short">Paste it into Terminal. No security prompts.</div>
+          <button type="button" className="tb-update-button" onClick={copy}>
+            {copied ? 'COPIED ✓' : 'COPY COMMAND'}
+          </button>
+        </div>
+        <div className="tb-update-option">
+          <div className="tb-toggle-label">Or download the DMG</div>
+          <ol className="tb-update-steps tb-update-long">
+            <li>Quit Token Booth from ◉ in the menu bar.</li>
+            <li>Open the DMG and drag Token Booth into Applications. Choose Replace.</li>
+            <li>Open it and click Done, then go to System Settings → Privacy &amp; Security and click Open Anyway.</li>
+          </ol>
+          <div className="tb-toggle-description tb-update-short">
+            Quit, replace the app, then click Open Anyway in System Settings → Privacy &amp; Security.
+          </div>
+          <button type="button" className="tb-update-button" onClick={() => window.tokenBooth.downloadUpdate()}>
+            DOWNLOAD DMG
           </button>
         </div>
       </div>

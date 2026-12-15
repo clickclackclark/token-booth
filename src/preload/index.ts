@@ -23,6 +23,11 @@ const api = {
   setPreference: <K extends keyof Preferences>(key: K, value: Preferences[K]) =>
     ipcRenderer.send('set-preference', key, value),
   openSkinGuide: () => ipcRenderer.send('open-skin-guide'),
+  setCheckForUpdates: (on: boolean) => ipcRenderer.send('set-check-for-updates', on),
+  /** Copies the one-line install command; resolves once it's on the clipboard. */
+  copyInstallCommand: (): Promise<void> => ipcRenderer.invoke('copy-install-command'),
+  downloadUpdate: () => ipcRenderer.send('download-update'),
+  openReleaseNotes: () => ipcRenderer.send('open-release-notes'),
   reportSkins: (skins: SkinManifest[]) => ipcRenderer.send('skins', skins),
 };
 
