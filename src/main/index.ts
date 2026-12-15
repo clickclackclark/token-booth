@@ -1,12 +1,15 @@
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, screen, shell, Tray } from 'electron';
+import { app, BrowserWindow, clipboard, ipcMain, Menu, nativeImage, screen, shell, Tray } from 'electron';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Preferences, SkinManifest, UsageSnapshot, WidgetMode } from '../shared/skin-api';
-import { WINDOW_SIZES, windowSize, type ShellView, type WidgetState } from '../shared/widget';
+import { WINDOW_SIZES, windowSize, type ShellView, type UpdateInfo, type WidgetState } from '../shared/widget';
 import { buildSnapshot, createAdapters } from './adapters';
 import { captureAll, fixtureSnapshot, screenshotDir } from './screenshots';
+import { checkForUpdate, DMG_URL, INSTALL_COMMAND } from './updates';
 
 const REFRESH_MS = 10_000;
+const UPDATE_CHECK_MS = 24 * 60 * 60 * 1000;
+const FIRST_UPDATE_CHECK_MS = 15_000;
 const SKIN_GUIDE_URL = 'https://github.com/samanthajeet/token-booth/blob/main/SKINS.md';
 
 interface Settings {
@@ -14,6 +17,7 @@ interface Settings {
   mode: WidgetMode;
   alwaysOnTop: boolean;
   preferences: Preferences;
+  checkForUpdates: boolean;
   position?: { x: number; y: number };
 }
 
@@ -23,6 +27,7 @@ let settings: Settings = {
   mode: 'expanded',
   alwaysOnTop: true,
   preferences: { showResetTimes: true },
+  checkForUpdates: true,
 };
 let skins: SkinManifest[] = [];
 let snapshot: UsageSnapshot | null = null;
@@ -31,6 +36,10 @@ let tray: Tray | null = null;
 /** Only set while taking screenshots: forces the face the widget shows. */
 let forcedView: { view: ShellView; agentId?: string } | undefined;
 const adapters = createAdapters();
+let update: UpdateInfo | null = null;
+
+/** Lets you see the update notice from source: `TOKEN_BOOTH_PRETEND_VERSION=0.0.1 npm run dev`. */
+const runningVersion = () => (!app.isPackaged && process.env.TOKEN_BOOTH_PRETEND_VERSION) || app.getVersion();
 
 function loadSettings(): void {
   try {
@@ -94,11 +103,14 @@ function applyAlwaysOnTop(): void {
 
 function pushAll(): void {
   const state: WidgetState = {
+    version: runningVersion(),
     skinId: settings.skinId,
     mode: settings.mode,
     alwaysOnTop: settings.alwaysOnTop,
     launchAtLogin: app.isPackaged ? app.getLoginItemSettings().openAtLogin : null,
     preferences: settings.preferences,
+    checkForUpdates: settings.checkForUpdates,
+    update,
     forcedView,
   };
   win?.webContents.send('state', state);
@@ -165,6 +177,9 @@ function rebuildTray(): void {
   }
   tray.setContextMenu(
     Menu.buildFromTemplate([
+      ...(update
+        ? [{ label: `Update available: v${update.version}…`, click: openSettings }, { type: 'separator' as const }]
+        : []),
       { label: 'Show / hide widget', click: toggleWindow },
       { label: 'Settings…', click: openSettings },
       {
@@ -190,6 +205,15 @@ function rebuildTray(): void {
       { label: 'Quit Token Booth', role: 'quit' },
     ]),
   );
+}
+
+async function checkUpdates(): Promise<void> {
+  if (!settings.checkForUpdates || screenshotDir) return;
+  const found = await checkForUpdate(runningVersion());
+  if (!settings.checkForUpdates || found?.version === update?.version) return;
+  update = found;
+  rebuildTray();
+  pushAll();
 }
 
 async function refresh(): Promise<void> {
@@ -236,6 +260,23 @@ app.whenReady().then(() => {
     }
   });
   ipcMain.on('open-skin-guide', () => void shell.openExternal(SKIN_GUIDE_URL));
+  ipcMain.on('set-check-for-updates', (_e, on: unknown) => {
+    if (typeof on !== 'boolean') return;
+    settings.checkForUpdates = on;
+    saveSettings();
+    if (on) {
+      void checkUpdates();
+    } else {
+      update = null;
+      rebuildTray();
+    }
+    pushAll();
+  });
+  ipcMain.handle('copy-install-command', () => clipboard.writeText(INSTALL_COMMAND));
+  ipcMain.on('download-update', () => void shell.openExternal(DMG_URL));
+  ipcMain.on('open-release-notes', () => {
+    if (update) void shell.openExternal(update.notesUrl);
+  });
   ipcMain.on('set-card-height', (_e, height: unknown) => {
     const next = typeof height === 'number' && height >= 80 && height < 2000 ? Math.ceil(height) : undefined;
     if (next === cardHeight) return;
@@ -272,7 +313,11 @@ app.whenReady().then(() => {
   createWindow();
   rebuildTray();
   void refresh();
-  if (!screenshotDir) setInterval(() => void refresh(), REFRESH_MS);
+  if (!screenshotDir) {
+    setInterval(() => void refresh(), REFRESH_MS);
+    setTimeout(() => void checkUpdates(), FIRST_UPDATE_CHECK_MS);
+    setInterval(() => void checkUpdates(), UPDATE_CHECK_MS);
+  }
 });
 
 // The widget lives in the menu bar; closing its window does not quit the app.

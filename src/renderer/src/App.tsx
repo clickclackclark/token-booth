@@ -1,6 +1,6 @@
 import { Component, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import type { Preferences, SkinActions, UsageSnapshot, WidgetMode } from '@token-booth/skin-api';
-import { CARD_MARGIN, CARD_SIZES, type WidgetState } from '../../shared/widget';
+import { CARD_MARGIN, CARD_SIZES, type UpdateInfo, type WidgetState } from '../../shared/widget';
 import { Settings } from './Settings';
 import { useHeight } from './useHeight';
 import { skins, themeVariables } from './skins';
@@ -12,6 +12,9 @@ export function App() {
   const [alwaysOnTop, setAlwaysOnTop] = useState(true);
   const [launchAtLogin, setLaunchAtLogin] = useState<boolean | null>(null);
   const [preferences, setPreferences] = useState<Preferences>({ showResetTimes: true });
+  const [version, setVersion] = useState('');
+  const [checkForUpdates, setCheckForUpdates] = useState(true);
+  const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const [detailsFor, setDetailsFor] = useState<string | undefined>();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -24,6 +27,9 @@ export function App() {
       setAlwaysOnTop(state.alwaysOnTop);
       setLaunchAtLogin(state.launchAtLogin);
       setPreferences(state.preferences);
+      setVersion(state.version);
+      setCheckForUpdates(state.checkForUpdates);
+      setUpdate(state.update);
       if (state.forcedView) {
         setSettingsOpen(state.forcedView.view === 'settings');
         setDetailsFor(state.forcedView.view === 'details' ? state.forcedView.agentId : undefined);
@@ -96,6 +102,9 @@ export function App() {
             preferences={preferences}
             alwaysOnTop={alwaysOnTop}
             launchAtLogin={launchAtLogin}
+            version={version}
+            checkForUpdates={checkForUpdates}
+            update={update}
             onClose={() => setSettingsOpen(false)}
             onHeight={setPanelHeight}
           />
@@ -114,7 +123,7 @@ export function App() {
         <button
           type="button"
           className="tb-icon-button"
-          aria-label={settingsOpen ? 'Close settings' : 'Open settings'}
+          aria-label={`${settingsOpen ? 'Close settings' : 'Open settings'}${update ? ' (update available)' : ''}`}
           aria-pressed={settingsOpen}
           onClick={() => setSettingsOpen(!settingsOpen)}
         >
@@ -124,6 +133,7 @@ export function App() {
             <circle cx="10" cy="12" r="2.5" />
             <circle cx="17.5" cy="18" r="2.5" />
           </svg>
+          {update && <span className="tb-update-dot" aria-hidden="true" />}
         </button>
       </div>
     </div>

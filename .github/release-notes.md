@@ -17,6 +17,6 @@ curl -fsSL https://raw.githubusercontent.com/samanthajeet/token-booth/main/insta
 
 You only do this once. If **Open Anyway** isn't there, open Token Booth again and go straight back to Privacy & Security.
 
-To update, run the Terminal command again, or download the new DMG and replace the app.
+To update, run the Terminal command again, or download the new DMG and replace the app. From v0.1.2, Token Booth tells you when an update is out.
 
-Token Booth reads your agents' local logs and never sends anything off your Mac.
+Token Booth reads your agents' local logs and never sends your usage anywhere. Once a day it asks GitHub for the latest version; turn that off in Settings.
