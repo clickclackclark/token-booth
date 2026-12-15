@@ -1,6 +1,6 @@
 {
   "name": "token-booth",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "An always-on-top desktop widget for your AI coding agents' tokens and plan limits. Reads local Claude Code and Codex logs.",
   "license": "MIT",
   "private": true,

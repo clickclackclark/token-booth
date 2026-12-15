@@ -1,3 +1,9 @@
+## What's new
+
+- **GitHub Copilot:** Copilot Chat in VS Code now shows up, with tokens, models, sessions, tool calls, and credits used this month with the monthly reset.
+- **Two new skins:** Receipt, and Minivan by @clickclackclark. Paper has been retired.
+- **Update notice:** Token Booth now tells you when a new version is out, and how to install it.
+
 ## Install
 
 For Macs with Apple Silicon (M1 or later).
