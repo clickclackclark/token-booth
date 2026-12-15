@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      # Building and testing don't need the Electron binary that postinstall downloads.
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm run build
+
+  skin-pr-scope:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: A PR that changes a skin changes only that skin
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          files=$(git diff --name-only "$BASE"...HEAD)
+          skins=$(printf '%s\n' "$files" | awk -F/ '$1=="skins"{print $2}' | sort -u)
+          [ -z "$skins" ] && { echo "No skin changes."; exit 0; }
+          if [ "$(printf '%s\n' "$skins" | wc -l)" -gt 1 ]; then
+            echo "This PR changes more than one skin: $skins. Open one PR per skin."; exit 1
+          fi
+          others=$(printf '%s\n' "$files" | grep -v '^skins/' || true)
+          if [ -n "$others" ]; then
+            echo "Skin PRs may change only skins/$skins/. Move these to a separate PR:"; echo "$others"; exit 1
+          fi
+          echo "Skin PR for skins/$skins/ is scoped correctly."

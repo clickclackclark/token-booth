@@ -1,0 +1,38 @@
+{
+  "name": "token-booth",
+  "version": "0.1.0",
+  "description": "An always-on-top widget that tracks your AI coding agents' token usage. Auto-detects Claude Code and Codex; skins are community-built.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "out/main/index.js",
+  "scripts": {
+    "postinstall": "install-electron",
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "validate:skins": "node scripts/validate-skins.mjs",
+    "check": "npm run typecheck && npm test && npm run validate:skins",
+    "screenshots": "electron-vite build && TOKEN_BOOTH_SCREENSHOTS=screenshots electron ."
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.7.0",
+    "electron-vite": "^6.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "fsevents": false
+  }
+}

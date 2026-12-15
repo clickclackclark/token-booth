@@ -1,0 +1,45 @@
+{
+  "generatedAt": "2026-12-15T19:30:00.000Z",
+  "agents": [
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "status": "connected",
+      "activity": "active",
+      "model": "claude-opus-5-5",
+      "today": { "input": 336, "output": 98590, "cacheRead": 33127283, "cacheWrite": 674902, "total": 33901111 },
+      "last7Days": { "input": 1802, "output": 527085, "cacheRead": 148273868, "cacheWrite": 5758058, "total": 154560813 },
+      "sessionsToday": 4,
+      "limits": [
+        { "label": "Session · 5h", "percentUsed": 64, "resetsAt": "Dec 15 at 4:50pm" },
+        { "label": "Week · all models", "percentUsed": 18, "resetsAt": "Dec 18 at 4pm" }
+      ]
+    },
+    {
+      "id": "codex",
+      "name": "Codex",
+      "status": "connected",
+      "activity": "idle",
+      "model": "gpt-5.5-codex",
+      "today": { "input": 182000, "output": 41000, "cacheRead": 2900000, "cacheWrite": 0, "total": 3123000 },
+      "last7Days": { "input": 910000, "output": 230000, "cacheRead": 14100000, "cacheWrite": 0, "total": 15240000 },
+      "sessionsToday": 2,
+      "limits": [{ "label": "Primary · 5h", "percentUsed": 22 }]
+    },
+    {
+      "id": "cursor",
+      "name": "Cursor",
+      "status": "no-data",
+      "activity": "idle",
+      "today": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "total": 0 },
+      "last7Days": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "total": 0 },
+      "sessionsToday": 0,
+      "limits": [],
+      "note": "No local token data"
+    }
+  ],
+  "totals": {
+    "today": { "input": 182336, "output": 139590, "cacheRead": 36027283, "cacheWrite": 674902, "total": 37024111 },
+    "last7Days": { "input": 911802, "output": 757085, "cacheRead": 162373868, "cacheWrite": 5758058, "total": 169800813 }
+  }
+}

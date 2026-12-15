@@ -1,0 +1,71 @@
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+}
+
+.tb-shell {
+  position: relative;
+  height: 100%;
+  -webkit-app-region: drag;
+}
+
+.tb-shell button,
+.tb-shell a,
+.tb-shell input,
+.tb-shell select,
+.tb-shell .no-drag {
+  -webkit-app-region: no-drag;
+}
+
+.tb-controls {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 10;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.tb-compact .tb-controls {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.tb-shell:hover .tb-controls,
+.tb-controls:focus-within {
+  opacity: 1;
+}
+
+.tb-controls button {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font: 600 13px/20px -apple-system, system-ui, sans-serif;
+  cursor: pointer;
+  padding: 0;
+}
+
+.tb-controls button:hover,
+.tb-controls button:focus-visible {
+  background: rgba(255, 255, 255, 0.3);
+  outline: none;
+}
+
+.tb-skin-error {
+  margin: 8px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #1b1020;
+  color: #ffb4c0;
+  font: 13px/1.4 -apple-system, system-ui, sans-serif;
+}
