@@ -1,0 +1,20 @@
+{
+  "id": "minivan",
+  "name": "Minivan",
+  "author": "clickclackclark",
+  "description": "A family minivan dash at dusk: analog gauges, teal radio readouts, a VCR deck on the back and a swaying air freshener.",
+  "version": "1.0.0",
+  "apiVersion": 2,
+  "theme": {
+    "dark": true,
+    "surface": "#2a2826",
+    "text": "#f3efe7",
+    "muted": "#b9b1a5",
+    "accent": "#5fe0d0",
+    "live": "#7ee08a",
+    "agents": ["#ff8a3d", "#5fe0d0", "#f2c14e", "#c4a6ff"],
+    "fontFamily": "-apple-system, system-ui, sans-serif",
+    "monoFamily": "'SF Mono', ui-monospace, Menlo, monospace",
+    "radius": 18
+  }
+}
