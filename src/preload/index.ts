@@ -19,6 +19,7 @@ const api = {
   setMode: (mode: WidgetMode) => ipcRenderer.send('set-mode', mode),
   setSkin: (skinId: string) => ipcRenderer.send('set-skin', skinId),
   setAlwaysOnTop: (on: boolean) => ipcRenderer.send('set-always-on-top', on),
+  setLaunchAtLogin: (on: boolean) => ipcRenderer.send('set-launch-at-login', on),
   setPreference: <K extends keyof Preferences>(key: K, value: Preferences[K]) =>
     ipcRenderer.send('set-preference', key, value),
   openSkinGuide: () => ipcRenderer.send('open-skin-guide'),

@@ -32,6 +32,8 @@ export interface WidgetState {
   skinId: string;
   mode: WidgetMode;
   alwaysOnTop: boolean;
+  /** Whether macOS opens the app at login; null when running from source, where it can't be set. */
+  launchAtLogin: boolean | null;
   preferences: Preferences;
   forcedView?: { view: ShellView; agentId?: string };
 }

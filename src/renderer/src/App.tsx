@@ -10,6 +10,7 @@ export function App() {
   const [mode, setMode] = useState<WidgetMode>('expanded');
   const [skinId, setSkinId] = useState(skins[0]?.manifest.id);
   const [alwaysOnTop, setAlwaysOnTop] = useState(true);
+  const [launchAtLogin, setLaunchAtLogin] = useState<boolean | null>(null);
   const [preferences, setPreferences] = useState<Preferences>({ showResetTimes: true });
   const [detailsFor, setDetailsFor] = useState<string | undefined>();
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -21,6 +22,7 @@ export function App() {
       setMode(state.mode);
       setSkinId(state.skinId);
       setAlwaysOnTop(state.alwaysOnTop);
+      setLaunchAtLogin(state.launchAtLogin);
       setPreferences(state.preferences);
       if (state.forcedView) {
         setSettingsOpen(state.forcedView.view === 'settings');
@@ -93,6 +95,7 @@ export function App() {
             activeSkinId={skin.manifest.id}
             preferences={preferences}
             alwaysOnTop={alwaysOnTop}
+            launchAtLogin={launchAtLogin}
             onClose={() => setSettingsOpen(false)}
             onHeight={setPanelHeight}
           />

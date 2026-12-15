@@ -1,0 +1,32 @@
+# Builds Token Booth.app and Token-Booth.dmg (Apple Silicon). `npm run dist`.
+appId: io.github.samanthajeet.tokenbooth
+productName: Token Booth
+copyright: Copyright © 2026 Samantha Jeet
+directories:
+  output: dist
+  buildResources: build
+# Vite bundles everything, including React, into out/; nothing from node_modules ships.
+files:
+  - out/**
+  - package.json
+publish: null
+# The UI is English-only; dropping Electron's other locales saves about 40 MB.
+electronLanguages:
+  - en
+mac:
+  target:
+    - target: dmg
+      arch: arm64
+  category: public.app-category.developer-tools
+  # Ad-hoc signature: arm64 apps don't launch without one. There's no Developer ID
+  # or notarization, so the first launch needs Privacy & Security → Open Anyway.
+  identity: '-'
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  extendInfo:
+    LSUIElement: true
+dmg:
+  title: Token Booth
+  # bzip2: a smaller download than the default zlib.
+  format: UDBZ
+  artifactName: Token-Booth.dmg

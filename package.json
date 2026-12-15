@@ -1,7 +1,7 @@
 {
   "name": "token-booth",
   "version": "0.1.0",
-  "description": "An always-on-top widget that tracks your AI coding agents' token usage. Auto-detects Claude Code and Codex; skins are community-built.",
+  "description": "An always-on-top desktop widget for your AI coding agents' tokens and plan limits. Reads local Claude Code and Codex logs.",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -15,11 +15,8 @@
     "test": "vitest run",
     "validate:skins": "node scripts/validate-skins.mjs",
     "check": "npm run typecheck && npm test && npm run validate:skins",
-    "screenshots": "electron-vite build && TOKEN_BOOTH_SCREENSHOTS=screenshots electron ."
-  },
-  "dependencies": {
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "screenshots": "electron-vite build && TOKEN_BOOTH_SCREENSHOTS=screenshots electron .",
+    "dist": "electron-vite build && electron-builder --mac --arm64 --publish never"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
@@ -27,12 +24,18 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },
   "allowScripts": {
-    "fsevents": false
-  }
+    "fsevents": false,
+    "electron-winstaller": false
+  },
+  "author": "Samantha Jeet",
+  "homepage": "https://github.com/samanthajeet/token-booth"
 }

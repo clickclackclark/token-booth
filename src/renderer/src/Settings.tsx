@@ -6,13 +6,14 @@ interface Props {
   activeSkinId: string;
   preferences: Preferences;
   alwaysOnTop: boolean;
+  launchAtLogin: boolean | null;
   onClose(): void;
   /** Reports the panel's height, which can be more than the card's. */
   onHeight(height: number): void;
 }
 
 /** The settings page is the app's, drawn in the active skin's theme, so no skin can break it. */
-export function Settings({ skins, activeSkinId, preferences, alwaysOnTop, onClose, onHeight }: Props) {
+export function Settings({ skins, activeSkinId, preferences, alwaysOnTop, launchAtLogin, onClose, onHeight }: Props) {
   const panel = useHeight<HTMLElement>(onHeight);
   return (
     <section ref={panel} className="tb-settings" aria-label="Settings">
@@ -38,6 +39,13 @@ export function Settings({ skins, activeSkinId, preferences, alwaysOnTop, onClos
             description="Keep the widget above other windows"
             on={alwaysOnTop}
             onChange={(on) => window.tokenBooth.setAlwaysOnTop(on)}
+          />
+          <Toggle
+            label="Launch at login"
+            description={launchAtLogin === null ? 'Available in the downloaded app' : 'Start Token Booth when you log in'}
+            on={launchAtLogin ?? false}
+            disabled={launchAtLogin === null}
+            onChange={(on) => window.tokenBooth.setLaunchAtLogin(on)}
           />
         </div>
 
@@ -72,14 +80,22 @@ export function Settings({ skins, activeSkinId, preferences, alwaysOnTop, onClos
   );
 }
 
-function Toggle({ label, description, on, onChange }: { label: string; description: string; on: boolean; onChange(on: boolean): void }) {
+interface ToggleProps {
+  label: string;
+  description: string;
+  on: boolean;
+  disabled?: boolean;
+  onChange(on: boolean): void;
+}
+
+function Toggle({ label, description, on, disabled, onChange }: ToggleProps) {
   return (
     <div className="tb-toggle">
       <div>
         <div className="tb-toggle-label">{label}</div>
         <div className="tb-toggle-description">{description}</div>
       </div>
-      <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}>
+      <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)}>
         <span className="tb-switch-track">
           <span className="tb-switch-knob" />
         </span>

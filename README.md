@@ -29,19 +29,22 @@ last 7 days. If you haven't used one this week, it stays hidden until you do.
 Cursor and GitHub Copilot don't store token counts on disk, so they can't be
 shown without an API key.
 
-## Install and run
+## Install
 
-Requires macOS and Node 22 or later. Windows and Linux are untested.
+**[Download Token-Booth.dmg](https://github.com/samanthajeet/token-booth/releases/latest/download/Token-Booth.dmg)**
+for Macs with Apple Silicon (M1 or later), or see [all releases](https://github.com/samanthajeet/token-booth/releases).
 
-```bash
-git clone https://github.com/samanthajeet/token-booth
-cd token-booth
-npm install
-npm run dev
-```
+1. Open the DMG and drag **Token Booth** into **Applications**.
+2. Open Token Booth. macOS says it can't verify the app, because it isn't
+   signed with a paid Apple Developer ID. Click **Done**.
+3. Open **System Settings → Privacy & Security**, scroll down to **Security**,
+   click **Open Anyway** next to Token Booth, and confirm.
 
-The widget appears in the top-right corner of your screen, and **◉** appears in
-the menu bar. That's the whole setup.
+You do this once. The widget appears in the top-right corner of your screen,
+and **◉** appears in the menu bar. That's the whole setup: it finds the agents
+you already use. To update, download the new DMG and replace the app.
+
+## Using it
 
 - **Drag** the widget anywhere; it remembers where you put it.
 - **Click an agent's row** to flip the card to that agent's limits, models and
@@ -51,11 +54,8 @@ the menu bar. That's the whole setup.
   back for details and settings.
 - **Settings**: hover the widget and click the sliders button under the card,
   or choose **◉ → Settings…** in the menu bar. It has the skin picker and
-  toggles for reset times and always-on-top.
-- Click **◉** in the menu bar to show or hide the widget.
-
-A packaged `.app` / DMG is on the roadmap. Until then, `npm run dev` is how you
-run it.
+  toggles for reset times, always-on-top and launch at login.
+- Click **◉** in the menu bar to show or hide the widget, or to quit.
 
 ## Privacy
 
@@ -80,6 +80,30 @@ design guidelines and the rules CI checks.
 | `npm run check`          | Type-checks, runs the tests and validates every skin. CI runs this.  |
 | `npm run screenshots`    | Renders every skin, in both sizes, on the front, back and settings page, from `test/fixtures/snapshot.json` into `screenshots/`. |
 | `npm run build`          | Builds to `out/`.                                                    |
+| `npm run dist`           | Builds `dist/Token Booth.app` and `dist/Token-Booth.dmg`.            |
+
+### Running from source
+
+Requires macOS and Node 22 or later.
+
+```bash
+git clone https://github.com/samanthajeet/token-booth
+cd token-booth
+npm install
+npm run dev
+```
+
+### Releasing
+
+1. Bump `version` in `package.json` and commit it.
+2. Tag that commit `v<version>` and push the tag:
+   `git tag v0.2.0 && git push origin v0.2.0`.
+
+The [Release workflow](.github/workflows/release.yml) checks the tag matches
+`package.json`, runs `npm run check`, builds the DMG on a macOS runner, and
+publishes a GitHub release with the DMG and the install steps from
+[`.github/release-notes.md`](.github/release-notes.md). The app is ad-hoc signed,
+not notarized, which is why first launch needs **Open Anyway**.
 
 ### How it fits together
 
@@ -104,7 +128,7 @@ API key to show *something*.
 
 ## Roadmap
 
-- Packaged, signed `.app` and a Homebrew cask
+- A signed and notarized app (no Open Anyway step), auto-updates and a Homebrew cask
 - API spend from the OpenAI, Anthropic and xAI usage APIs (opt-in; needs an admin key, stored in the Keychain)
 - Live agent state (working / waiting for approval) through opt-in Claude Code hooks
 - More agents with local usage data: Gemini CLI, OpenCode, Amp, Cline

@@ -1,0 +1,56 @@
+name: Release
+
+# Push a vX.Y.Z tag that matches package.json's version, and this builds
+# Token-Booth.dmg and publishes it on a GitHub release with install steps.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dmg:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag matches package.json version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version. Bump the version, commit, then tag v$version."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm run dist
+
+      - name: App is signed and the DMG verifies
+        run: |
+          hdiutil verify dist/Token-Booth.dmg
+          codesign --verify --deep --strict "dist/mac-arm64/Token Booth.app"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/Token-Booth.dmg --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/Token-Booth.dmg \
+              --title "Token Booth $GITHUB_REF_NAME" \
+              --notes-file .github/release-notes.md \
+              --generate-notes
+          fi

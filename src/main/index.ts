@@ -97,6 +97,7 @@ function pushAll(): void {
     skinId: settings.skinId,
     mode: settings.mode,
     alwaysOnTop: settings.alwaysOnTop,
+    launchAtLogin: app.isPackaged ? app.getLoginItemSettings().openAtLogin : null,
     preferences: settings.preferences,
     forcedView,
   };
@@ -218,6 +219,11 @@ app.whenReady().then(() => {
   });
   ipcMain.on('set-skin', (_e, skinId: unknown) => {
     if (typeof skinId === 'string') setSkin(skinId);
+  });
+  ipcMain.on('set-launch-at-login', (_e, on: unknown) => {
+    if (typeof on !== 'boolean' || !app.isPackaged) return;
+    app.setLoginItemSettings({ openAtLogin: on });
+    pushAll();
   });
   ipcMain.on('set-always-on-top', (_e, on: unknown) => {
     if (typeof on === 'boolean') setAlwaysOnTop(on);
