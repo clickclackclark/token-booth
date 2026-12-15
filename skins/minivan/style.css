@@ -1,0 +1,941 @@
+/* Minivan: an early-2000s family minivan dashboard at dusk. */
+
+.minivan-card {
+  --minivan-face: #0b0b0a;
+  --minivan-vfd-bg: #070908;
+  --minivan-panel: color-mix(in srgb, var(--tb-surface) 70%, #000);
+  --minivan-needle: #ff8a3d;
+  --minivan-red: #ff5a4a;
+  --minivan-tick: #8f897f;
+  --minivan-agent: var(--tb-accent);
+  position: relative;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+  border-radius: var(--tb-radius);
+  font-family: var(--tb-font);
+  color: var(--tb-text);
+  /* Fabric weave, a soft new-car sheen, then the surface at 96%. */
+  background:
+    linear-gradient(165deg, rgba(255, 255, 255, 0.07), transparent 34%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.09) 0 1px, transparent 1px 4px),
+    color-mix(in srgb, var(--tb-surface) 96%, transparent);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 6px 14px rgba(0, 0, 0, 0.4);
+}
+
+.minivan-compact {
+  padding: 14px 16px;
+  gap: 10px;
+}
+
+/* Moulded-plastic inset panel. */
+.minivan-panel {
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.18), rgba(255, 255, 255, 0.03)), var(--minivan-panel);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.minivan-mono,
+.minivan-label,
+.minivan-eyebrow,
+.minivan-hint,
+.minivan-badge,
+.minivan-cue,
+.minivan-rew,
+.minivan-vfd {
+  font-family: var(--tb-mono);
+}
+
+.minivan-muted,
+.minivan-label {
+  color: var(--tb-muted);
+}
+
+.minivan-label {
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  line-height: 1.5;
+}
+
+.minivan-ellipsis {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+/* VFD readout: teal on near-black glass. */
+.minivan-vfd {
+  color: var(--tb-accent);
+  text-shadow: 0 0 6px color-mix(in srgb, var(--tb-accent) 55%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- header ---------- */
+
+.minivan-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  padding-right: 34px; /* room for the air freshener */
+}
+
+.minivan-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--tb-muted);
+  white-space: nowrap;
+}
+
+.minivan-hint {
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  color: var(--tb-muted);
+}
+
+.minivan-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #4a4642;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.6);
+}
+
+.minivan-dot-live {
+  background: var(--tb-live);
+  box-shadow: 0 0 8px var(--tb-live);
+  animation: minivan-pulse 2s ease-in-out infinite;
+}
+
+@keyframes minivan-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.minivan-empty {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--tb-muted);
+}
+
+/* ---------- air freshener ---------- */
+
+.minivan-freshener {
+  position: absolute;
+  top: 0;
+  right: 18px;
+  width: 22px;
+  height: 50px;
+  pointer-events: none;
+  transform-origin: 11px 0;
+  animation: minivan-sway 5s ease-in-out infinite;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
+}
+
+.minivan-compact .minivan-freshener {
+  right: 12px;
+}
+
+@keyframes minivan-sway {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+.minivan-freshener svg {
+  display: block;
+}
+
+.minivan-freshener-string {
+  stroke: #d8d0c4;
+  stroke-width: 1;
+}
+
+.minivan-freshener-tree {
+  fill: #57c785;
+  stroke: #2f7a4e;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+/* ---------- expanded summary: gauge pods ---------- */
+
+.minivan-pods {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+
+.minivan-pod {
+  flex: 1;
+  max-width: 250px;
+  min-width: 0;
+  min-height: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 16px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.2), rgba(255, 255, 255, 0.025)), var(--minivan-panel);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.55),
+    0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.minivan-pod:hover,
+.minivan-pod:focus-visible {
+  border-color: color-mix(in srgb, var(--minivan-agent) 55%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--minivan-agent) 10%, transparent), rgba(255, 255, 255, 0.025)), var(--minivan-panel);
+}
+
+.minivan-pod:focus-visible,
+.minivan-preset:focus-visible,
+.minivan-rew:focus-visible {
+  outline: 2px solid var(--tb-accent);
+  outline-offset: 2px;
+}
+
+.minivan-pod-top,
+.minivan-pod-foot,
+.minivan-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.minivan-pod-foot {
+  font: 10px/1.3 var(--tb-mono);
+  letter-spacing: 0.04em;
+  color: var(--tb-muted);
+}
+
+.minivan-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.minivan-swatch {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--minivan-agent);
+}
+
+.minivan-swatch-lg {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.minivan-cue {
+  flex: none;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  padding: 3px 7px;
+  border-radius: 5px;
+  color: var(--tb-muted);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.minivan-pod:hover .minivan-cue,
+.minivan-pod:focus-visible .minivan-cue,
+.minivan-preset:hover .minivan-cue,
+.minivan-preset:focus-visible .minivan-cue {
+  color: var(--tb-accent);
+  border-color: color-mix(in srgb, var(--tb-accent) 60%, transparent);
+}
+
+.minivan-gauge {
+  display: block;
+  width: 100%;
+  max-width: 168px;
+  flex: 1;
+  min-height: 0;
+}
+
+.minivan-pods-3 .minivan-gauge,
+.minivan-pods-4 .minivan-gauge {
+  max-width: 128px;
+}
+
+.minivan-gauge-trim {
+  fill: none;
+  stroke: var(--minivan-agent);
+  stroke-width: 3;
+}
+
+.minivan-gauge-face {
+  fill: var(--minivan-face);
+}
+
+.minivan-gauge-redline {
+  fill: none;
+  stroke: var(--minivan-red);
+  stroke-width: 7;
+}
+
+.minivan-tick-major {
+  stroke: #f3efe7;
+  stroke-width: 2;
+}
+
+.minivan-tick-minor {
+  stroke: var(--minivan-tick);
+  stroke-width: 1;
+}
+
+.minivan-gauge-num {
+  fill: #f3efe7;
+  font: 600 10px var(--tb-mono);
+  text-anchor: middle;
+}
+
+.minivan-gauge-window {
+  fill: var(--minivan-vfd-bg);
+  stroke: rgba(255, 255, 255, 0.12);
+  stroke-width: 1;
+}
+
+.minivan-gauge-pct {
+  fill: var(--tb-accent);
+  font: 700 12.5px var(--tb-mono);
+  text-anchor: middle;
+}
+
+.minivan-needle {
+  stroke: var(--minivan-needle);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.minivan-hub {
+  fill: #2b2a28;
+  stroke: #6a655e;
+  stroke-width: 1.5;
+}
+
+/* ---------- expanded summary: console (odometer + trip) ---------- */
+
+/* Expanded only (fixed 420 px height): the console sits at the bottom even with no pods above it. */
+.minivan-console {
+  margin-top: auto;
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.minivan-counter {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+
+.minivan-counter-window {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  background: var(--minivan-vfd-bg);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.06);
+  white-space: nowrap;
+}
+
+.minivan-counter-window strong {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.minivan-counter-unit {
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+}
+
+.minivan-counter-small {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.minivan-counter-small .minivan-counter-window {
+  padding: 3px 9px;
+}
+
+.minivan-counter-small .minivan-counter-window strong {
+  font-size: 15px;
+}
+
+.minivan-trip {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 14px;
+}
+
+.minivan-trip > .minivan-label {
+  flex: none;
+}
+
+.minivan-trip-bars {
+  flex: 1;
+  display: flex;
+  gap: 6px;
+  height: 46px;
+}
+
+.minivan-trip-day {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.minivan-trip-slot {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.minivan-trip-bar {
+  width: 100%;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--tb-accent) 40%, var(--minivan-panel));
+}
+
+.minivan-trip-bar-now {
+  background: var(--tb-accent);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--tb-accent) 50%, transparent);
+}
+
+.minivan-trip-letter {
+  font: 9px/1 var(--tb-mono);
+  color: var(--tb-muted);
+}
+
+.minivan-trip-total {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.minivan-trip-total strong {
+  font: 600 15px/1.3 var(--tb-mono);
+}
+
+/* ---------- compact summary: radio presets ---------- */
+
+.minivan-presets {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.minivan-preset {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 44px 74px 44px 10px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 10px 4px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 9px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.2), rgba(255, 255, 255, 0.025)), var(--minivan-panel);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.minivan-preset:hover,
+.minivan-preset:focus-visible {
+  border-color: color-mix(in srgb, var(--minivan-agent) 55%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--minivan-agent) 10%, transparent), rgba(255, 255, 255, 0.025)), var(--minivan-panel);
+}
+
+.minivan-preset .minivan-name {
+  font-size: 13px;
+}
+
+.minivan-preset-key {
+  display: grid;
+  place-items: center;
+  height: 22px;
+  border-radius: 5px;
+  font: 700 11px/1 var(--tb-mono);
+  color: var(--tb-text);
+  background: linear-gradient(180deg, #4a4642, #353230);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.minivan-preset-tok {
+  font: 10.5px var(--tb-mono);
+  color: var(--tb-muted);
+  text-align: right;
+}
+
+.minivan-preset-vfd {
+  padding: 2px 0;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  background: var(--minivan-vfd-bg);
+}
+
+.minivan-cue-icon {
+  padding: 0;
+  border: 0;
+  font-size: 10px;
+}
+
+.minivan-meter-none {
+  font: 9px var(--tb-mono);
+  letter-spacing: 0.12em;
+  color: var(--tb-muted);
+  text-align: center;
+}
+
+/* ---------- meters ---------- */
+
+.minivan-meter {
+  position: relative;
+  display: block;
+  height: 8px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--minivan-face);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+.minivan-meter-thin {
+  height: 5px;
+}
+
+.minivan-meter-red {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 80%;
+  right: 0;
+  background: color-mix(in srgb, var(--minivan-red) 75%, transparent);
+}
+
+.minivan-meter-fill {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--minivan-agent), var(--tb-text) var(--minivan-tint, 0%));
+  transition: width 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---------- details: the VCR deck ---------- */
+
+.minivan-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.minivan-title h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.minivan-badge {
+  flex: none;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  padding: 3px 8px;
+  border-radius: 5px;
+  color: var(--tb-text);
+  border: 1px solid color-mix(in srgb, var(--minivan-agent) 60%, transparent);
+}
+
+.minivan-rew {
+  flex: none;
+  min-height: 32px;
+  padding: 0 13px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--tb-text);
+  cursor: pointer;
+  background: linear-gradient(180deg, #4a4642, #333030);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 2px 3px rgba(0, 0, 0, 0.5);
+}
+
+.minivan-rew:hover {
+  border-color: color-mix(in srgb, var(--tb-accent) 60%, transparent);
+}
+
+.minivan-rew:active {
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.6);
+}
+
+.minivan-rew-glyph {
+  color: var(--tb-accent);
+  letter-spacing: -0.12em;
+  transition: transform 200ms ease;
+}
+
+.minivan-rew:hover .minivan-rew-glyph {
+  transform: translateX(-3px);
+}
+
+.minivan-deck {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 12px;
+}
+
+.minivan-tape {
+  display: block;
+  flex: none;
+  width: 180px;
+  height: 72px;
+}
+
+.minivan-compact .minivan-tape {
+  width: 130px;
+  height: 52px;
+}
+
+.minivan-tape-shell {
+  fill: #1a1918;
+  stroke: rgba(255, 255, 255, 0.1);
+}
+
+.minivan-tape-window {
+  fill: #0e0d0c;
+  stroke: rgba(255, 255, 255, 0.14);
+}
+
+.minivan-tape-pack {
+  fill: #3b2f27;
+}
+
+.minivan-tape-ribbon {
+  stroke: #3b2f27;
+  stroke-width: 2;
+}
+
+.minivan-reel-hub {
+  fill: #d8d0c4;
+}
+
+.minivan-reel-spoke {
+  stroke: #6a655e;
+  stroke-width: 2;
+}
+
+.minivan-reel-axle {
+  fill: #2b2a28;
+}
+
+.minivan-reel {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.minivan-reel-spin {
+  animation: minivan-spin 6s linear infinite;
+}
+
+@keyframes minivan-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.minivan-tape-label {
+  fill: var(--tb-muted);
+  font: 600 6.5px var(--tb-mono);
+  letter-spacing: 0.2em;
+  text-anchor: middle;
+}
+
+.minivan-deck-readout {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.minivan-transport {
+  font: 700 11px var(--tb-mono);
+  letter-spacing: 0.16em;
+  color: var(--tb-muted);
+  white-space: nowrap;
+}
+
+.minivan-transport-play {
+  color: var(--tb-live);
+}
+
+.minivan-compact .minivan-deck {
+  gap: 12px;
+  padding: 6px 10px;
+}
+
+.minivan-compact .minivan-counter-window {
+  padding: 4px 10px;
+}
+
+.minivan-compact .minivan-counter-window strong {
+  font-size: 18px;
+}
+
+.minivan-limits {
+  display: flex;
+  gap: 20px;
+}
+
+.minivan-limit {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.minivan-limit .minivan-row-top {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.minivan-limit-pct {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.minivan-reset {
+  font: 10px var(--tb-mono);
+  color: var(--tb-muted);
+  min-height: 13px;
+}
+
+.minivan-detail-body {
+  display: flex;
+  gap: 18px;
+  min-height: 0;
+}
+
+.minivan-models {
+  flex: 1.4;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.minivan-model {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.minivan-model .minivan-row-top {
+  font-size: 13px;
+}
+
+.minivan-compact .minivan-model .minivan-row-top {
+  font-size: 12px;
+}
+
+.minivan-model-name {
+  font-weight: 500;
+}
+
+.minivan-model .minivan-mono {
+  flex: none;
+  font-size: 10.5px;
+}
+
+.minivan-model-share {
+  color: var(--tb-text);
+}
+
+.minivan-track {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--minivan-face);
+}
+
+.minivan-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--minivan-agent), var(--tb-text) var(--minivan-tint, 0%));
+  transition: width 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Warning-light tiles. */
+.minivan-lights {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  align-content: start;
+}
+
+.minivan-light {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--minivan-face);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+
+.minivan-light dd {
+  margin: 0;
+  font: 700 17px/1.2 var(--tb-mono);
+  color: var(--tb-text);
+}
+
+.minivan-light dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 9px/1.2 var(--tb-mono);
+  letter-spacing: 0.12em;
+  color: var(--tb-muted);
+}
+
+.minivan-lamp {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--minivan-agent);
+  box-shadow: 0 0 5px var(--minivan-agent);
+}
+
+.minivan-day {
+  margin-top: auto;
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.minivan-day > .minivan-label {
+  flex: none;
+  width: 60px;
+}
+
+.minivan-bars {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 30px;
+}
+
+.minivan-bar {
+  flex: 1;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--minivan-agent) 40%, var(--tb-surface));
+}
+
+.minivan-bar-now {
+  background: var(--minivan-agent);
+}
+
+.minivan-deck-foot {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  font: 10px var(--tb-mono);
+  letter-spacing: 0.1em;
+  color: var(--tb-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .minivan-dot-live,
+  .minivan-freshener,
+  .minivan-reel-spin {
+    animation: none;
+  }
+
+  .minivan-meter-fill,
+  .minivan-fill,
+  .minivan-pod,
+  .minivan-preset,
+  .minivan-cue,
+  .minivan-rew-glyph {
+    transition: none;
+  }
+
+  .minivan-rew:hover .minivan-rew-glyph {
+    transform: none;
+  }
+}
