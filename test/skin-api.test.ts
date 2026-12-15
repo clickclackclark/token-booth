@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cacheHitRate, formatModel, formatReset } from '../src/shared/skin-api';
+import { cacheHitRate, emptyCounts, formatCacheHit, formatModel, formatReset, type AgentUsage } from '../src/shared/skin-api';
 
 describe('skin helpers', () => {
   const now = new Date(2026, 11, 15, 14, 0);
@@ -21,5 +21,19 @@ describe('skin helpers', () => {
     expect(formatModel('claude-opus-5-5')).toBe('Opus 5.5');
     expect(formatModel('claude-sonnet-5-20261001')).toBe('Sonnet 5');
     expect(formatModel('gpt-6-luna')).toBe('gpt-6-luna');
+  });
+});
+
+describe('formatCacheHit', () => {
+  const agent = (cacheTracked?: boolean) =>
+    ({ today: { ...emptyCounts(), input: 20, cacheRead: 80, total: 100 }, cacheTracked }) as AgentUsage;
+
+  it('shows the rate for agents that record cache use', () => {
+    expect(formatCacheHit(agent())).toBe('80%');
+    expect(formatCacheHit(agent(true))).toBe('80%');
+  });
+
+  it('shows a dash, not 0%, for agents that record none', () => {
+    expect(formatCacheHit(agent(false))).toBe('—');
   });
 });

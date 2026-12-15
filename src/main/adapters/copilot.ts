@@ -136,6 +136,7 @@ export class CopilotAdapter implements AgentAdapter {
       activity: now.getTime() - lastWrite < ACTIVE_WINDOW_MS ? ('active' as const) : ('idle' as const),
       model: this.lastModel,
       limits: [],
+      cacheTracked: false,
       ...this.ledger.summarize(now),
     };
   }

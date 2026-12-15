@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { AgentUsage, LimitWindow, SkinProps } from '@token-booth/skin-api';
-import { cacheHitRate, formatModel, formatReset, formatTokens } from '@token-booth/skin-api';
+import { formatCacheHit, formatModel, formatReset, formatTokens } from '@token-booth/skin-api';
 import './style.css';
 
 const AGENT_SLOTS: Record<string, number> = { 'claude-code': 0, codex: 1, cursor: 2, copilot: 3 };
@@ -226,7 +226,7 @@ function Details({ mode, preferences, actions, agent }: SkinProps & { agent: Age
           <dl className="neon-hud-stats">
             <Stat value={String(agent.sessionsToday)} label="SESSIONS" />
             <Stat value={agent.toolCallsToday.toLocaleString()} label="TOOL CALLS" />
-            <Stat value={`${cacheHitRate(agent.today)}%`} label="CACHE HIT" />
+            <Stat value={formatCacheHit(agent)} label="CACHE HIT" />
             <Stat value={formatTokens(agent.today.output)} label="OUTPUT TOKENS" />
           </dl>
         )}
@@ -237,7 +237,7 @@ function Details({ mode, preferences, actions, agent }: SkinProps & { agent: Age
           <span>
             {agent.sessionsToday} SESSION{agent.sessionsToday === 1 ? '' : 'S'}
           </span>
-          <span>{cacheHitRate(agent.today)}% CACHE HIT</span>
+          <span>{formatCacheHit(agent)} CACHE HIT</span>
         </footer>
       ) : (
         <footer className="neon-hud-day">

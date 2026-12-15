@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { AgentUsage, LimitWindow, SkinProps } from '@token-booth/skin-api';
-import { cacheHitRate, formatModel, formatReset, formatTokens } from '@token-booth/skin-api';
+import { formatCacheHit, formatModel, formatReset, formatTokens } from '@token-booth/skin-api';
 import './style.css';
 
 /** At or above this share of a limit, the bar and figure print in the stamp colour. */
@@ -170,14 +170,14 @@ function Details({ mode, preferences, actions, agent }: SkinProps & { agent: Age
       {compact ? (
         <div className="receipt-small receipt-small-ink">
           <span>{agent.sessionsToday} SESSIONS · {agent.toolCallsToday.toLocaleString()} TOOL CALLS</span>
-          <span>{cacheHitRate(agent.today)}% CACHED</span>
+          <span>{formatCacheHit(agent)} CACHED</span>
         </div>
       ) : (
         <>
           <dl className="receipt-grid">
             <Row label="SESSIONS" value={String(agent.sessionsToday)} />
             <Row label="TOOL CALLS" value={agent.toolCallsToday.toLocaleString()} />
-            <Row label="CACHE HIT" value={`${cacheHitRate(agent.today)}%`} />
+            <Row label="CACHE HIT" value={formatCacheHit(agent)} />
             <Row label="OUTPUT TOKENS" value={formatTokens(agent.today.output)} />
           </dl>
           <footer className="receipt-foot">

@@ -184,6 +184,7 @@ interface AgentUsage {
   hourly: number[];
   modelsToday: { model: string; total: number }[]; // largest first
   limits: LimitWindow[];
+  cacheTracked?: boolean; // false: the agent records no cache use (Copilot)
 }
 
 interface LimitWindow {
@@ -204,7 +205,8 @@ interface TokenCounts {
 
 Helpers from `@token-booth/skin-api`: `formatTokens(33_900_000)` → `33.9M`,
 `formatReset(limit)` → `resets in 1h 42m`, `formatModel('claude-opus-5-5')` →
-`Opus 5.5`, and `cacheHitRate(counts)` → a whole percentage.
+`Opus 5.5`, `cacheHitRate(counts)` → a whole percentage, and
+`formatCacheHit(agent)` → `96%`, or `—` for an agent that records no cache use.
 
 Your skin must handle every one of these states. The fixture in
 `test/fixtures/snapshot.json` covers the common ones.
@@ -214,6 +216,7 @@ Your skin must handle every one of these states. The fixture in
 | `snapshot === null`                   | A loading state, such as "Scanning for agents…". Never a blank card.             |
 | `agents.length === 0`                 | Say no usage was found and how to fix it ("Use Claude Code or Codex once…").     |
 | `limits.length === 0`                 | Leave limit UI out, or show "—". Never show 0%: no data is not zero usage.        |
+| `cacheTracked === false`              | Show cache hit as "—" (use `formatCacheHit()`), and don't label input as uncached. |
 | `preferences.showResetTimes === false`| Hide every reset time.                                                           |
 | Large numbers                         | Use `formatTokens()`. A single day can pass a billion tokens.                    |
 | A new agent `id` you don't know       | Fall back to a theme colour. New adapters ship without skin updates.             |

@@ -68,6 +68,8 @@ export interface AgentUsage {
   modelsToday: ModelShare[];
   /** Plan or rate-limit windows, shortest window first. Empty when the provider exposes none. */
   limits: LimitWindow[];
+  /** False when the agent records no cache reads or writes, so a cache hit rate would be a made-up 0%. */
+  cacheTracked?: boolean;
   /** One short line for `no-data` and `error` states. */
   note?: string;
 }
@@ -175,6 +177,11 @@ function trim(n: number): string {
 export function cacheHitRate(counts: TokenCounts): number {
   const prompt = counts.input + counts.cacheRead + counts.cacheWrite;
   return prompt === 0 ? 0 : Math.round((counts.cacheRead / prompt) * 100);
+}
+
+/** Today's cache hit rate as "96%", or "—" for an agent that records no cache use. */
+export function formatCacheHit(agent: AgentUsage): string {
+  return agent.cacheTracked === false ? '—' : `${cacheHitRate(agent.today)}%`;
 }
 
 /** "resets in 1h 42m", "resets in 4d", or the provider's own text when no time was parsed. */
