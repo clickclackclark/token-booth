@@ -380,3 +380,16 @@
     transition: background 120ms ease;
   }
 }
+
+.receipt-line-meta {
+  font-size: 10.5px;
+}
+
+.receipt-line-meta b {
+  color: var(--tb-text);
+}
+
+.receipt-counter-note {
+  display: block;
+  margin-top: 3px;
+}

@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CopilotAdapter, copilotRequests, replayCopilotSession } from '../src/main/adapters/copilot';
+import { CopilotAdapter, copilotMonth, copilotRequests, replayCopilotSession } from '../src/main/adapters/copilot';
 
 // Shapes copied from VS Code's chat session logs (Copilot Chat, December 2026); text and numbers are made up.
 const NOW = new Date('2026-12-15T16:30:00');
@@ -79,6 +79,7 @@ describe('copilotRequests', () => {
         model: 'gpt-5.2',
         counts: { input: 1000, output: 50, cacheRead: 0, cacheWrite: 0, total: 1050 },
         toolCalls: 2,
+        credits: 0.04,
       },
     ]);
   });
@@ -90,6 +91,19 @@ describe('copilotRequests', () => {
 
   it('leaves out requests still running, which have no token counts yet', () => {
     expect(copilotRequests(snapshot([request({ promptTokens: undefined })]).v)).toEqual([]);
+  });
+});
+
+describe('copilotMonth', () => {
+  it('runs from the 1st of the month to the 1st of the next, in UTC', () => {
+    expect(copilotMonth(new Date('2026-12-15T16:30:00Z'))).toEqual({
+      startMs: Date.UTC(2026, 11, 1),
+      resetsAtMs: Date.UTC(2027, 0, 1),
+    });
+  });
+
+  it('uses the UTC month even when it is already next month locally or still last month', () => {
+    expect(copilotMonth(new Date('2026-12-31T23:30:00-05:00')).startMs).toBe(Date.UTC(2027, 0, 1));
   });
 });
 
@@ -107,6 +121,14 @@ describe('CopilotAdapter', () => {
     };
   }
 
+  it('adds up credits since the 1st of the month only', async () => {
+    const dir = userDir();
+    const lastMonth = request({ requestId: 'old', timestamp: Date.UTC(2026, 10, 30, 12), copilotCredits: 5 });
+    dir.write('ws1', 'a.jsonl', log(snapshot([request(), lastMonth])));
+    const [counter] = (await new CopilotAdapter([dir.root]).read(NOW)).counters ?? [];
+    expect(counter.value).toBe(0.04);
+  });
+
   it('totals requests across workspaces and counts each request once', async () => {
     const dir = userDir();
     dir.write('ws1', 'a.jsonl', log(snapshot([request()])));
@@ -120,6 +142,9 @@ describe('CopilotAdapter', () => {
     expect(first.sessionsToday).toBe(2);
     expect(first.toolCallsToday).toBe(4);
     expect(first.modelsToday[0]).toEqual({ model: 'gpt-5.2', total: 1380 });
+    expect(first.counters).toEqual([
+      { label: 'Credits this month', value: 0.08, resetsAtMs: Date.UTC(2027, 0, 1), scope: 'VS Code on this Mac' },
+    ]);
 
     // The same request written again, after VS Code rewrites the file, is not counted twice.
     dir.write('ws1', 'a.jsonl', log(snapshot([request()]), { kind: 1, k: ['customTitle'], v: 'Renamed' }));

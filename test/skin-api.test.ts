@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cacheHitRate, emptyCounts, formatCacheHit, formatModel, formatReset, type AgentUsage } from '../src/shared/skin-api';
+import { cacheHitRate, emptyCounts, formatCacheHit, formatCounter, formatModel, formatReset, type AgentUsage } from '../src/shared/skin-api';
 
 describe('skin helpers', () => {
   const now = new Date(2026, 11, 15, 14, 0);
@@ -35,5 +35,22 @@ describe('formatCacheHit', () => {
 
   it('shows a dash, not 0%, for agents that record none', () => {
     expect(formatCacheHit(agent(false))).toBe('—');
+  });
+});
+
+describe('formatCounter', () => {
+  const counter = (value: number) => ({ label: 'Credits this month', value });
+
+  it('keeps small totals readable and large ones whole', () => {
+    expect(formatCounter(counter(0))).toBe('0');
+    expect(formatCounter(counter(0.0969561))).toBe('0.1');
+    expect(formatCounter(counter(3.456))).toBe('3.46');
+    expect(formatCounter(counter(42.04))).toBe('42');
+    expect(formatCounter(counter(1250.4))).toBe('1,250');
+  });
+
+  it('gives a counter reset time the same wording as a limit', () => {
+    const now = new Date('2026-12-16T00:00:00Z');
+    expect(formatReset({ ...counter(1), resetsAtMs: Date.UTC(2027, 0, 1) }, now)).toBe('resets in 16d');
   });
 });

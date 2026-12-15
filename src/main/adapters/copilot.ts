@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import type { TokenCounts } from '../../shared/skin-api';
+import type { TokenCounts, UsageCounter } from '../../shared/skin-api';
 import { UsageLedger } from './jsonl';
 import type { AgentAdapter } from './types';
 
@@ -16,6 +16,16 @@ export interface CopilotRequest {
   model?: string;
   counts: TokenCounts;
   toolCalls: number;
+  /** Premium credits the request used, when VS Code recorded them. */
+  credits?: number;
+}
+
+/** GitHub resets Copilot allowances on the 1st of each month, 00:00 UTC. */
+export function copilotMonth(now: Date): { startMs: number; resetsAtMs: number } {
+  return {
+    startMs: Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
+    resetsAtMs: Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1),
+  };
 }
 
 /**
@@ -88,6 +98,7 @@ export function copilotRequests(session: any): CopilotRequest[] {
       model: typeof model === 'string' ? model.replace(/^copilot\//, '') : undefined,
       counts: { input: prompt, output: completion, cacheRead: 0, cacheWrite: 0, total: prompt + completion },
       toolCalls,
+      credits: typeof request.copilotCredits === 'number' ? request.copilotCredits : undefined,
     });
   }
   return out;
@@ -103,6 +114,7 @@ export class CopilotAdapter implements AgentAdapter {
   private fileStamps = new Map<string, string>();
   private lastModel?: string;
   private lastModelAt = 0;
+  private credits: { at: number; credits: number }[] = [];
 
   constructor(
     private userDirs = ['Code', 'Code - Insiders'].map((app) => join(homedir(), 'Library', 'Application Support', app, 'User')),
@@ -114,7 +126,9 @@ export class CopilotAdapter implements AgentAdapter {
 
   async read(now: Date) {
     let lastWrite = 0;
-    for (const file of await this.sessionFiles(now.getTime() - SCAN_WINDOW_MS)) {
+    const month = copilotMonth(now);
+    const since = Math.min(now.getTime() - SCAN_WINDOW_MS, month.startMs);
+    for (const file of await this.sessionFiles(since)) {
       lastWrite = Math.max(lastWrite, file.mtimeMs);
       const stamp = `${file.mtimeMs}:${file.size}`;
       if (this.fileStamps.get(file.path) === stamp) continue;
@@ -125,6 +139,7 @@ export class CopilotAdapter implements AgentAdapter {
         this.seen.add(request.requestId);
         this.ledger.add(request.at, request.sessionId, request.counts, request.model);
         if (request.toolCalls) this.ledger.addToolCalls(request.at, request.toolCalls);
+        if (request.credits) this.credits.push({ at: request.at.getTime(), credits: request.credits });
         if (request.model && request.at.getTime() >= this.lastModelAt) {
           this.lastModel = request.model;
           this.lastModelAt = request.at.getTime();
@@ -137,7 +152,19 @@ export class CopilotAdapter implements AgentAdapter {
       model: this.lastModel,
       limits: [],
       cacheTracked: false,
+      counters: [this.creditsThisMonth(now)],
       ...this.ledger.summarize(now),
+    };
+  }
+
+  private creditsThisMonth(now: Date): UsageCounter {
+    const month = copilotMonth(now);
+    this.credits = this.credits.filter((c) => c.at >= month.startMs);
+    return {
+      label: 'Credits this month',
+      value: this.credits.reduce((sum, c) => sum + c.credits, 0),
+      resetsAtMs: month.resetsAtMs,
+      scope: 'VS Code on this Mac',
     };
   }
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import type { AgentUsage, LimitWindow, SkinProps } from '@token-booth/skin-api';
-import { formatCacheHit, formatModel, formatReset, formatTokens } from '@token-booth/skin-api';
+import type { AgentUsage, LimitWindow, SkinProps, UsageCounter } from '@token-booth/skin-api';
+import { formatCacheHit, formatCounter, formatModel, formatReset, formatTokens } from '@token-booth/skin-api';
 import './style.css';
 
 /** At or above this share of a limit, the bar and figure print in the stamp colour. */
@@ -69,6 +69,7 @@ function Summary({ snapshot, mode, preferences, actions }: SkinProps) {
 
 function Item({ agent, showReset, onOpen }: { agent: AgentUsage; showReset: boolean; onOpen(id: string): void }) {
   const limit = agent.limits[0];
+  const counter = limit ? undefined : agent.counters?.[0];
   const connected = agent.status === 'connected';
   const value = connected ? formatTokens(agent.today.total) : '—';
   const content = (
@@ -80,7 +81,10 @@ function Item({ agent, showReset, onOpen }: { agent: AgentUsage; showReset: bool
         {connected && <span className="receipt-chevron" aria-hidden="true">›</span>}
       </span>
       {limit && <LimitLine limit={limit} showReset={showReset} />}
-      {!limit && <span className="receipt-meta">{connected ? 'NO PLAN LIMIT REPORTED' : (agent.note ?? '').toUpperCase()}</span>}
+      {counter && <CounterLine counter={counter} showReset={showReset} />}
+      {!limit && !counter && (
+        <span className="receipt-meta">{connected ? 'NO PLAN LIMIT REPORTED' : (agent.note ?? '').toUpperCase()}</span>
+      )}
     </>
   );
   const label = `${agent.name}: ${value} tokens today${limit ? `, ${limit.percentUsed}% of ${limit.label} limit` : ''}. Show details`;
@@ -108,6 +112,23 @@ function LimitLine({ limit, showReset }: { limit: LimitWindow; showReset: boolea
   );
 }
 
+/** A total with no allowance: printed as a line item, never as a bar. */
+function CounterLine({ counter, showReset, detailed }: { counter: UsageCounter; showReset: boolean; detailed?: boolean }) {
+  const reset = showReset ? formatReset(counter) : undefined;
+  return (
+    <span className="receipt-meta receipt-counter">
+      <span className="receipt-line receipt-line-meta">
+        {counter.label.toUpperCase()}
+        <span className="receipt-dots" />
+        <b>{formatCounter(counter)}</b>
+      </span>
+      {(reset || (detailed && counter.scope)) && (
+        <span className="receipt-counter-note">{[detailed && counter.scope, reset].filter(Boolean).join(' · ').toUpperCase()}</span>
+      )}
+    </span>
+  );
+}
+
 function Week({ days }: { days: { date: string; total: number }[] }) {
   const max = Math.max(1, ...days.map((d) => d.total));
   return (
@@ -129,6 +150,7 @@ function Week({ days }: { days: { date: string; total: number }[] }) {
 function Details({ mode, preferences, actions, agent }: SkinProps & { agent: AgentUsage }) {
   const compact = mode === 'compact';
   const limits = agent.limits.slice(0, 2);
+  const counters = limits.length ? [] : (agent.counters ?? []).slice(0, 2);
   const models = agent.modelsToday.slice(0, 3);
   const modelTotal = agent.modelsToday.reduce((n, m) => n + m.total, 0);
 
@@ -148,7 +170,10 @@ function Details({ mode, preferences, actions, agent }: SkinProps & { agent: Age
       <div className="receipt-cols">
         <section>
           <div className="receipt-label">LIMITS</div>
-          {limits.length === 0 && <p className="receipt-meta">NO PLAN LIMIT REPORTED</p>}
+          {limits.length === 0 && counters.length === 0 && <p className="receipt-meta">NO PLAN LIMIT REPORTED</p>}
+          {counters.map((counter) => (
+            <CounterLine key={counter.label} counter={counter} showReset={preferences.showResetTimes} detailed />
+          ))}
           {limits.map((limit) => (
             <LimitLine key={limit.label} limit={limit} showReset={preferences.showResetTimes} />
           ))}

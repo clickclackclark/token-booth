@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
-import type { AgentUsage, LimitWindow, SkinProps } from '@token-booth/skin-api';
-import { formatCacheHit, formatModel, formatReset, formatTokens } from '@token-booth/skin-api';
+import type { AgentUsage, LimitWindow, SkinProps, UsageCounter } from '@token-booth/skin-api';
+import { formatCacheHit, formatCounter, formatModel, formatReset, formatTokens } from '@token-booth/skin-api';
 import './style.css';
 
 const AGENT_SLOTS: Record<string, number> = { 'claude-code': 0, codex: 1, cursor: 2, copilot: 3 };
@@ -95,8 +95,10 @@ function AgentRow({
   onOpen(id: string): void;
 }) {
   const limit = agent.limits[0];
+  const counter = limit ? undefined : agent.counters?.[0];
   const connected = agent.status === 'connected';
   const reset = limit && showReset ? formatReset(limit) : undefined;
+  const counterReset = counter && showReset ? formatReset(counter)?.replace('resets in ', '') : undefined;
   const content = (
     <>
       <span className="neon-hud-row-top">
@@ -117,7 +119,10 @@ function AgentRow({
       {showFoot && (
         <span className="neon-hud-row-foot neon-hud-mono">
           <span>{connected ? `${formatTokens(agent.today.total)} tok` : agent.note}</span>
-          <span>{limit ? [limit.label, reset?.replace('resets in ', '')].filter(Boolean).join(' · ') : ''}</span>
+          <span>
+            {limit && [limit.label, reset?.replace('resets in ', '')].filter(Boolean).join(' · ')}
+            {counter && [`${formatCounter(counter)} ${counter.label.toLowerCase()}`, counterReset].filter(Boolean).join(' · ')}
+          </span>
         </span>
       )}
     </>
@@ -178,6 +183,7 @@ function Details({ mode, preferences, actions, agent }: SkinProps & { agent: Age
   const models = agent.modelsToday.slice(0, 3);
   const modelTotal = agent.modelsToday.reduce((n, m) => n + m.total, 0);
   const limits = agent.limits.slice(0, 2);
+  const counters = (agent.counters ?? []).slice(0, 2);
 
   return (
     <Card mode={mode} color="var(--neon-hud-agent)" style={agentStyle(agent)}>
@@ -194,7 +200,8 @@ function Details({ mode, preferences, actions, agent }: SkinProps & { agent: Age
       </header>
 
       <div className="neon-hud-limits">
-        {limits.length === 0 && <p className="neon-hud-empty">No plan limits reported by {agent.name}.</p>}
+        {limits.length === 0 && counters.length === 0 && <p className="neon-hud-empty">No plan limits reported by {agent.name}.</p>}
+        {limits.length === 0 && counters.map((counter) => <Counter key={counter.label} counter={counter} showReset={preferences.showResetTimes} />)}
         {(compact ? limits.slice(0, 1) : limits).map((limit, i) => (
           <LimitBar key={limit.label} limit={limit} tint={i} showReset={preferences.showResetTimes} />
         ))}
@@ -265,6 +272,22 @@ function LimitBar({ limit, tint, showReset }: { limit: LimitWindow; tint: number
         <span className="neon-hud-fill neon-hud-model-fill" style={{ width: `${limit.percentUsed}%` }} />
       </span>
       <span className="neon-hud-reset neon-hud-mono neon-hud-muted">{reset ?? ''}</span>
+    </div>
+  );
+}
+
+/** A total with no allowance: a number, never a bar. */
+function Counter({ counter, showReset }: { counter: UsageCounter; showReset: boolean }) {
+  const reset = showReset ? formatReset(counter) : undefined;
+  return (
+    <div className="neon-hud-limit">
+      <span className="neon-hud-row-top neon-hud-mono neon-hud-muted">
+        <span>{counter.label.toUpperCase()}</span>
+        <span className="neon-hud-limit-pct">{formatCounter(counter)}</span>
+      </span>
+      <span className="neon-hud-reset neon-hud-mono neon-hud-muted">
+        {[counter.scope, reset].filter(Boolean).join(' · ')}
+      </span>
     </div>
   );
 }
