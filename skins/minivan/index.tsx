@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
-import type { AgentUsage, DayTotal, LimitWindow, SkinProps } from '@token-booth/skin-api';
-import { cacheHitRate, formatModel, formatReset, formatTokens } from '@token-booth/skin-api';
+import type { AgentUsage, DayTotal, LimitWindow, SkinProps, UsageCounter } from '@token-booth/skin-api';
+import { formatCacheHit, formatCounter, formatModel, formatReset, formatTokens } from '@token-booth/skin-api';
 import './style.css';
 
 const AGENT_SLOTS: Record<string, number> = { 'claude-code': 0, codex: 1, cursor: 2, copilot: 3 };
@@ -80,7 +80,7 @@ function GaugePod({ agent, showReset, onOpen }: { agent: AgentUsage; showReset: 
       <Gauge agent={agent} />
       <span className="minivan-pod-foot">
         <span>{formatTokens(agent.today.total)} tok today</span>
-        <span>{limit ? [limit.label, reset].filter(Boolean).join(' · ') : 'no limit reported'}</span>
+        <span>{limit ? [limit.label, reset].filter(Boolean).join(' · ') : counterText(agent, showReset) ?? 'no limit reported'}</span>
       </span>
     </button>
   );
@@ -132,7 +132,7 @@ function PresetRow({ agent, preset, onOpen }: { agent: AgentUsage; preset: numbe
         <span className="minivan-ellipsis">{agent.name}</span>
       </span>
       <span className="minivan-preset-tok">{formatTokens(agent.today.total)}</span>
-      {limit ? <Meter pct={limit.percentUsed} thin /> : <span className="minivan-meter-none">NO LIMIT</span>}
+      {limit ? <Meter pct={limit.percentUsed} thin /> : <span className="minivan-meter-none">{presetCounter(agent) ?? 'NO LIMIT'}</span>}
       <span className="minivan-vfd minivan-preset-vfd">{limit ? `${limit.percentUsed}%` : '—'}</span>
       <span className="minivan-cue minivan-cue-icon" aria-hidden="true">
         ▶
@@ -176,6 +176,7 @@ function Details({ mode, preferences, actions, agent }: SkinProps & { agent: Age
   const models = agent.modelsToday.slice(0, compact ? 2 : 3);
   const modelTotal = agent.modelsToday.reduce((n, m) => n + m.total, 0);
   const limits = agent.limits.slice(0, compact ? 1 : 2);
+  const counters = limits.length ? [] : (agent.counters ?? []).slice(0, compact ? 1 : 2);
   const playing = agent.activity === 'active';
 
   return (
@@ -204,13 +205,16 @@ function Details({ mode, preferences, actions, agent }: SkinProps & { agent: Age
       </div>
 
       <div className="minivan-limits">
-        {limits.length === 0 && (
+        {limits.length === 0 && counters.length === 0 && (
           <p className="minivan-empty">
             <span className="minivan-vfd">—</span> No plan limits reported by {agent.name}.
           </p>
         )}
         {limits.map((limit, i) => (
           <LimitMeter key={limit.label} limit={limit} tint={i} showReset={preferences.showResetTimes} />
+        ))}
+        {counters.map((counter) => (
+          <CounterReadout key={counter.label} counter={counter} showReset={preferences.showResetTimes} />
         ))}
       </div>
 
@@ -240,7 +244,7 @@ function Details({ mode, preferences, actions, agent }: SkinProps & { agent: Age
           <dl className="minivan-lights">
             <Light value={String(agent.sessionsToday)} label="SESSIONS" />
             <Light value={agent.toolCallsToday.toLocaleString()} label="TOOL CALLS" />
-            <Light value={`${cacheHitRate(agent.today)}%`} label="CACHE HIT" />
+            <Light value={formatCacheHit(agent)} label="CACHE HIT" />
             <Light value={formatTokens(agent.today.output)} label="OUTPUT TOK" />
           </dl>
         )}
@@ -252,7 +256,7 @@ function Details({ mode, preferences, actions, agent }: SkinProps & { agent: Age
             {agent.sessionsToday} SESSION{agent.sessionsToday === 1 ? '' : 'S'}
           </span>
           <span>{agent.toolCallsToday.toLocaleString()} TOOL CALLS</span>
-          <span>{cacheHitRate(agent.today)}% CACHE HIT</span>
+          <span>{formatCacheHit(agent)} CACHE HIT</span>
         </footer>
       ) : (
         <footer className="minivan-day">
@@ -313,6 +317,20 @@ function LimitMeter({ limit, tint, showReset }: { limit: LimitWindow; tint: numb
       </span>
       <Meter pct={limit.percentUsed} />
       <span className="minivan-reset">{reset ?? ''}</span>
+    </div>
+  );
+}
+
+/** A total with no allowance: a VFD number, never a meter. */
+function CounterReadout({ counter, showReset }: { counter: UsageCounter; showReset: boolean }) {
+  const reset = showReset ? formatReset(counter) : undefined;
+  return (
+    <div className="minivan-limit">
+      <span className="minivan-row-top minivan-mono minivan-muted">
+        <span>{counter.label.toUpperCase()}</span>
+        <span className="minivan-vfd minivan-limit-pct">{formatCounter(counter)}</span>
+      </span>
+      <span className="minivan-reset">{[counter.scope, reset].filter(Boolean).join(' · ')}</span>
     </div>
   );
 }
@@ -392,6 +410,19 @@ function Freshener() {
       </svg>
     </span>
   );
+}
+
+/** "0.1 credits this month · 16d" for an agent with a counter and no limit. */
+function counterText(agent: AgentUsage, showReset: boolean): string | undefined {
+  const counter = agent.counters?.[0];
+  if (!counter) return undefined;
+  const reset = showReset ? formatReset(counter)?.replace('resets in ', '') : undefined;
+  return [`${formatCounter(counter)} ${counter.label.toLowerCase()}`, reset].filter(Boolean).join(' · ');
+}
+
+function presetCounter(agent: AgentUsage): string | undefined {
+  const counter = agent.counters?.[0];
+  return counter && `${formatCounter(counter)} ${counter.label.split(' ')[0].toUpperCase()}`;
 }
 
 function limitLabel(agent: AgentUsage): string {
