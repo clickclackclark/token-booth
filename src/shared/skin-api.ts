@@ -26,6 +26,20 @@ export interface LimitWindow {
   resetsAt?: string;
 }
 
+/**
+ * A running total with no known allowance, so there is no percentage to draw,
+ * e.g. Copilot credits used this month.
+ */
+export interface UsageCounter {
+  /** e.g. "Credits this month" */
+  label: string;
+  value: number;
+  /** When it starts again from zero, as epoch milliseconds. */
+  resetsAtMs?: number;
+  /** Set when the total covers only part of the agent's usage, e.g. "VS Code on this Mac". */
+  scope?: string;
+}
+
 export interface DayTotal {
   /** Local calendar day, "2026-12-15". */
   date: string;
@@ -68,6 +82,10 @@ export interface AgentUsage {
   modelsToday: ModelShare[];
   /** Plan or rate-limit windows, shortest window first. Empty when the provider exposes none. */
   limits: LimitWindow[];
+  /** False when the agent records no cache reads or writes, so a cache hit rate would be a made-up 0%. */
+  cacheTracked?: boolean;
+  /** Totals with no known allowance. Show them where limits would go; never as a percentage. */
+  counters?: UsageCounter[];
   /** One short line for `no-data` and `error` states. */
   note?: string;
 }
@@ -126,7 +144,7 @@ export interface SkinTheme {
   accent: string;
   /** "Live" indicator colour. */
   live: string;
-  /** Four agent colours, in the order Claude Code, Codex, Cursor, Copilot; others reuse them. */
+  /** Four agent colours, in the order Claude Code, Codex, Grok Build, GitHub Copilot; others reuse them. */
   agents: [string, string, string, string];
   fontFamily: string;
   monoFamily: string;
@@ -177,13 +195,27 @@ export function cacheHitRate(counts: TokenCounts): number {
   return prompt === 0 ? 0 : Math.round((counts.cacheRead / prompt) * 100);
 }
 
+/** Today's cache hit rate as "96%", or "—" for an agent that records no cache use. */
+export function formatCacheHit(agent: AgentUsage): string {
+  return agent.cacheTracked === false ? '—' : `${cacheHitRate(agent.today)}%`;
+}
+
 /** "resets in 1h 42m", "resets in 4d", or the provider's own text when no time was parsed. */
-export function formatReset(limit: LimitWindow, now: Date = new Date()): string | undefined {
-  if (limit.resetsAtMs === undefined) return limit.resetsAt ? `resets ${limit.resetsAt}` : undefined;
+export function formatReset(limit: LimitWindow | UsageCounter, now: Date = new Date()): string | undefined {
+  if (limit.resetsAtMs === undefined) return 'resetsAt' in limit && limit.resetsAt ? `resets ${limit.resetsAt}` : undefined;
   const minutes = Math.max(0, Math.round((limit.resetsAtMs - now.getTime()) / 60_000));
   if (minutes < 60) return `resets in ${minutes}m`;
   if (minutes < 48 * 60) return `resets in ${Math.floor(minutes / 60)}h ${minutes % 60}m`;
   return `resets in ${Math.round(minutes / (24 * 60))}d`;
+}
+
+/** A counter's value for small spaces: "0.1", "12.4", "1,250". */
+export function formatCounter(counter: UsageCounter): string {
+  const { value } = counter;
+  if (value === 0) return '0';
+  if (value < 10) return String(Number(value.toFixed(2)));
+  if (value < 100) return value.toFixed(1).replace(/\.0$/, '');
+  return Math.round(value).toLocaleString('en-US');
 }
 
 /** Shortens a provider model id for display: "claude-opus-5-5" → "Opus 5.5". */

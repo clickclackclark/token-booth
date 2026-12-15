@@ -2,11 +2,12 @@ import { emptyCounts, type AgentUsage, type UsageSnapshot } from '../../shared/s
 import { addCounts } from './jsonl';
 import { ClaudeCodeAdapter } from './claude-code';
 import { CodexAdapter } from './codex';
+import { CopilotAdapter } from './copilot';
 import type { AgentAdapter } from './types';
 
 /** Add a provider by writing an adapter and listing it here. */
 export function createAdapters(): AgentAdapter[] {
-  return [new ClaudeCodeAdapter(), new CodexAdapter()];
+  return [new ClaudeCodeAdapter(), new CodexAdapter(), new CopilotAdapter()];
 }
 
 export async function buildSnapshot(adapters: AgentAdapter[], now = new Date()): Promise<UsageSnapshot> {
