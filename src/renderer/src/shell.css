@@ -134,6 +134,21 @@ body,
   padding: 0;
 }
 
+.tb-icon-button {
+  position: relative;
+}
+
+.tb-update-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tb-accent);
+  box-shadow: 0 0 0 2px var(--tb-surface);
+}
+
 .tb-icon-button[aria-pressed='true'],
 .tb-icon-button:hover {
   color: var(--tb-accent) !important;
@@ -351,4 +366,134 @@ body,
   background: #1b1020;
   color: #ffb4c0;
   font: 13px/1.4 -apple-system, system-ui, sans-serif;
+}
+
+/* Update notice */
+
+.tb-update {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--tb-accent);
+  background: color-mix(in srgb, var(--tb-accent) 8%, transparent);
+}
+
+.tb-update-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.tb-settings .tb-update h3 {
+  color: var(--tb-accent);
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+}
+
+.tb-update-current {
+  color: var(--tb-muted);
+}
+
+.tb-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tb-accent) !important;
+  font: 11px/1 var(--tb-mono) !important;
+  text-decoration: underline;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tb-update-options {
+  display: flex;
+  gap: 16px;
+}
+
+.tb-compact .tb-update-options {
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tb-update-option {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tb-update-command {
+  display: block;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--tb-text) 8%, transparent);
+  color: var(--tb-text);
+  font: 10px/1.45 var(--tb-mono);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.tb-update-steps {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--tb-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.tb-update-button {
+  align-self: flex-start;
+  margin-top: auto;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--tb-accent);
+  background: transparent;
+  color: var(--tb-accent) !important;
+  font: 500 10.5px/1 var(--tb-mono) !important;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+
+.tb-update-button:hover {
+  background: color-mix(in srgb, var(--tb-accent) 14%, transparent);
+}
+
+.tb-update-short,
+.tb-compact .tb-update-long,
+.tb-compact .tb-update-command {
+  display: none;
+}
+
+.tb-compact .tb-update-short {
+  display: block;
+}
+
+.tb-compact .tb-update-options {
+  gap: 10px;
+}
+
+.tb-compact .tb-update-option {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 4px;
+}
+
+.tb-compact .tb-update-option .tb-toggle-label {
+  flex-basis: 100%;
+}
+
+.tb-compact .tb-update-option .tb-toggle-description {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.tb-compact .tb-update-button {
+  margin-top: 0;
+  align-self: center;
 }
