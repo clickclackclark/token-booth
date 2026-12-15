@@ -6,22 +6,28 @@ it finds the agents already installed on your machine and reads the usage they
 already record.
 
 <p>
-  <img src="docs/nebula-expanded.png" width="340" alt="Token Booth expanded: a session gauge at 64%, 37M tokens today, 170M over 7 days, and rows for Claude Code, Codex and Cursor" />
-  <img src="docs/nebula-compact.png" width="280" alt="Token Booth compact: 37M tokens today and 64% of the session limit" />
+  <img src="docs/neon-hud-expanded-summary.png" width="420" alt="Token Booth expanded: rings for Claude Code at 64% and Codex at 41% of their 5-hour limits, 37M tokens today, and 170M over the last 7 days. Each agent row opens its details" />
+  <img src="docs/neon-hud-expanded-details.png" width="420" alt="The card flipped to Claude Code: 5-hour limit 64%, weekly 21%, token share by model, 4 sessions, 281 tool calls, 96% cache hit, and tokens per hour" />
+</p>
+<p>
+  <img src="docs/paper-compact-summary.png" width="270" alt="The compact card in the Paper skin: one row per agent with its limit, and 37M tokens today" />
+  <img src="docs/terminal-expanded-settings.png" width="420" alt="Settings in the Terminal skin: toggles for reset times and always on top, and the skin list" />
 </p>
 
-<sub>The default Nebula skin, rendered from the test fixture.</sub>
+<sub>Neon HUD, Paper and Terminal, rendered from the test fixture.</sub>
 
 ## Supported agents
 
 | Agent           | What Token Booth reads                                                       | Shows                                              |
 | --------------- | ---------------------------------------------------------------------------- | -------------------------------------------------- |
-| **Claude Code** | Session transcripts in `~/.claude/projects/`, plus `claude -p /usage` every 5 minutes | Tokens by type, model, sessions, 5-hour and weekly plan limits |
-| **Codex CLI**   | Session logs in `~/.codex/sessions/`                                          | Tokens, model, sessions, rate-limit windows         |
-| **Cursor**      | Detected only: Cursor keeps no token counts on disk                           | Listed as "No local token data"                     |
-
-An agent is detected if its data folder exists or its CLI is on your `PATH`.
+| **Claude Code** | Session transcripts in `~/.claude/projects/`, plus `claude -p /usage` every 5 minutes | Tokens by type, models, sessions, tool calls, 5-hour and weekly plan limits |
+| **Codex CLI**   | Session logs in `~/.codex/sessions/`                                          | Tokens by type, model, plan, sessions, tool calls, rate-limit windows |
+An agent appears once its own logs on your machine have recorded tokens in the
+last 7 days. If you haven't used one this week, it stays hidden until you do.
 `CLAUDE_CONFIG_DIR` and `CODEX_HOME` are honoured.
+
+Cursor and GitHub Copilot don't store token counts on disk, so they can't be
+shown without an API key.
 
 ## Install and run
 
@@ -38,9 +44,15 @@ The widget appears in the top-right corner of your screen, and **◉** appears i
 the menu bar. That's the whole setup.
 
 - **Drag** the widget anywhere; it remembers where you put it.
-- **Hover** to show the collapse (–) and hide (×) buttons.
-- Click **◉** in the menu bar to show or hide the widget, switch between compact
-  and expanded views, choose a skin, or turn always-on-top off.
+- **Click an agent's row** to flip the card to that agent's limits, models and
+  activity. Click **All agents** to flip back.
+- **Hover** to show the controls under the card: compact or expanded, and
+  settings. In compact, the summary card shrinks to fit your agents, and grows
+  back for details and settings.
+- **Settings**: hover the widget and click the sliders button under the card,
+  or choose **◉ → Settings…** in the menu bar. It has the skin picker and
+  toggles for reset times and always-on-top.
+- Click **◉** in the menu bar to show or hide the widget.
 
 A packaged `.app` / DMG is on the roadmap. Until then, `npm run dev` is how you
 run it.
@@ -66,7 +78,7 @@ design guidelines and the rules CI checks.
 | ------------------------ | -------------------------------------------------------------------- |
 | `npm run dev`            | Runs the app with hot reload.                                        |
 | `npm run check`          | Type-checks, runs the tests and validates every skin. CI runs this.  |
-| `npm run screenshots`    | Renders every skin in both sizes from `test/fixtures/snapshot.json` into `screenshots/`. |
+| `npm run screenshots`    | Renders every skin, in both sizes, on the front, back and settings page, from `test/fixtures/snapshot.json` into `screenshots/`. |
 | `npm run build`          | Builds to `out/`.                                                    |
 
 ### How it fits together
@@ -76,7 +88,7 @@ src/main/adapters/   one adapter per agent: detect() and read(), read-only
 src/main/index.ts    the window, menu bar item, settings and a 10-second refresh
 src/preload/         the narrow bridge between the app and the widget page
 src/shared/skin-api.ts   the data contract skins receive (the only API skins see)
-src/renderer/        loads skins, wraps them in the window chrome and an error boundary
+src/renderer/        loads skins; draws the flip, settings page, control bar and error boundary
 skins/<id>/          one folder per skin
 ```
 
@@ -95,7 +107,7 @@ API key to show *something*.
 - Packaged, signed `.app` and a Homebrew cask
 - API spend from the OpenAI, Anthropic and xAI usage APIs (opt-in; needs an admin key, stored in the Keychain)
 - Live agent state (working / waiting for approval) through opt-in Claude Code hooks
-- More agents: Gemini CLI, Aider, Copilot CLI
+- More agents with local usage data: Gemini CLI, OpenCode, Amp, Cline
 
 ## License
 

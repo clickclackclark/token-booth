@@ -22,6 +22,20 @@ const FORBIDDEN = [
   [/\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b/, 'browser storage'],
 ];
 
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const THEME_COLORS = ['surface', 'text', 'muted', 'accent', 'live'];
+
+function luminance(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const lin = (c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function contrast(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 const errors = [];
 const fail = (skin, message) => errors.push(`skins/${skin}: ${message}`);
 
@@ -51,6 +65,28 @@ function checkManifest(id) {
   if (manifest.apiVersion !== API_VERSION) fail(id, `manifest apiVersion must be ${API_VERSION}`);
   if ((manifest.name ?? '').length > 24) fail(id, 'manifest name must be 24 characters or fewer');
   if ((manifest.description ?? '').length > 140) fail(id, 'manifest description must be 140 characters or fewer');
+  checkTheme(id, manifest.theme);
+  return manifest;
+}
+
+function checkTheme(id, theme) {
+  if (!theme || typeof theme !== 'object') return fail(id, 'manifest.json needs a "theme" (see SKINS.md)');
+  if (typeof theme.dark !== 'boolean') fail(id, 'theme.dark must be true or false');
+  for (const key of THEME_COLORS) {
+    if (!HEX.test(theme[key] ?? '')) fail(id, `theme.${key} must be a #rrggbb colour`);
+  }
+  if (!Array.isArray(theme.agents) || theme.agents.length !== 4 || !theme.agents.every((c) => HEX.test(c))) {
+    fail(id, 'theme.agents must be four #rrggbb colours');
+  }
+  for (const key of ['fontFamily', 'monoFamily']) {
+    if (typeof theme[key] !== 'string' || /url\(|@|[{};]/.test(theme[key])) fail(id, `theme.${key} must be a plain font-family list`);
+  }
+  if (typeof theme.radius !== 'number' || theme.radius < 0 || theme.radius > 40) fail(id, 'theme.radius must be a number from 0 to 40');
+  if (!THEME_COLORS.every((key) => HEX.test(theme[key] ?? ''))) return;
+  for (const [key, min] of [['text', 4.5], ['muted', 4.5], ['accent', 3]]) {
+    const ratio = contrast(theme[key], theme.surface);
+    if (ratio < min) fail(id, `theme.${key} has ${ratio.toFixed(2)}:1 contrast against theme.surface; it needs ${min}:1`);
+  }
 }
 
 function checkSource(id, file, text) {
@@ -95,10 +131,19 @@ const ids = existsSync(skinsDir)
 
 for (const id of ids) {
   if (!/^[a-z][a-z0-9-]{1,31}$/.test(id)) fail(id, 'folder name must be kebab-case, 2–32 characters');
-  checkManifest(id);
+  const manifest = checkManifest(id);
   const dir = join(skinsDir, id);
   const index = join(dir, 'index.tsx');
-  if (!existsSync(index)) fail(id, 'missing index.tsx');
+  if (manifest?.layout !== undefined) {
+    const base = join(skinsDir, String(manifest.layout));
+    if (typeof manifest.layout !== 'string' || !existsSync(join(base, 'index.tsx'))) {
+      fail(id, `layout "${manifest.layout}" must name a skin folder that has its own index.tsx`);
+    }
+    for (const file of walk(dir)) {
+      const name = file.slice(dir.length + 1);
+      if (!['manifest.json', 'README.md'].includes(name)) fail(id, `${name}: a theme-only skin (one with "layout") contains only manifest.json and an optional README.md`);
+    }
+  } else if (!existsSync(index)) fail(id, 'missing index.tsx (or add "layout" to the manifest to reuse another skin)');
   else if (!/export\s+default\b/.test(readFileSync(index, 'utf8'))) fail(id, 'index.tsx must have a default export (the skin component)');
 
   let bytes = 0;

@@ -11,60 +11,338 @@ body,
 .tb-shell {
   position: relative;
   height: 100%;
-  -webkit-app-region: drag;
+  font-family: var(--tb-font);
+  color: var(--tb-text);
 }
 
-.tb-shell button,
-.tb-shell a,
-.tb-shell input,
-.tb-shell select,
-.tb-shell .no-drag {
-  -webkit-app-region: no-drag;
+/* Zero specificity, so any skin class overrides it. */
+:where(.tb-shell) button {
+  font: inherit;
+  color: inherit;
 }
 
-.tb-controls {
+:where(.tb-shell) button:focus-visible {
+  outline: 2px solid var(--tb-accent);
+  outline-offset: 2px;
+}
+
+/* Card and flip */
+
+.tb-stage {
   position: absolute;
-  top: 8px;
-  right: 10px;
-  z-index: 10;
+  top: var(--tb-margin);
+  left: var(--tb-margin);
+  width: var(--tb-card-w);
+  height: var(--tb-card-h);
+  perspective: 1800px;
+}
+
+.tb-flipper {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.9s cubic-bezier(0.4, 0.1, 0.2, 1);
+}
+
+.tb-flipped {
+  transform: rotateY(180deg);
+}
+
+.tb-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+
+.tb-back {
+  transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-flipper {
+    transition: none;
+  }
+}
+
+/* Compact summary: the card takes the skin's natural height, and the window follows it. */
+.tb-fit .tb-stage {
+  height: auto;
+}
+
+.tb-fit .tb-flipper,
+.tb-fit .tb-front {
+  position: relative;
+}
+
+/* Control bar under the card */
+
+.tb-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
   display: flex;
-  gap: 4px;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
   opacity: 0;
-  transition: opacity 150ms ease;
+  transition: opacity 180ms ease;
 }
 
-.tb-compact .tb-controls {
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-.tb-shell:hover .tb-controls,
-.tb-controls:focus-within {
+.tb-shell:hover .tb-bar,
+.tb-bar:focus-within {
   opacity: 1;
 }
 
-.tb-controls button {
-  width: 20px;
-  height: 20px;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-  font: 600 13px/20px -apple-system, system-ui, sans-serif;
+.tb-segment {
+  display: flex;
+  padding: 3px;
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--tb-accent) 30%, transparent);
+  background: color-mix(in srgb, var(--tb-surface) 96%, transparent);
+}
+
+.tb-segment button {
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 18px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--tb-muted);
+  font: 500 10.5px/1 var(--tb-mono);
+  letter-spacing: 0.14em;
+  cursor: pointer;
+}
+
+.tb-segment button[aria-pressed='true'] {
+  color: var(--tb-accent);
+  border-color: var(--tb-accent);
+  background: color-mix(in srgb, var(--tb-accent) 14%, transparent);
+}
+
+.tb-icon-button {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--tb-accent) 30%, transparent);
+  background: color-mix(in srgb, var(--tb-surface) 96%, transparent);
+  color: var(--tb-muted) !important;
   cursor: pointer;
   padding: 0;
 }
 
-.tb-controls button:hover,
-.tb-controls button:focus-visible {
-  background: rgba(255, 255, 255, 0.3);
-  outline: none;
+.tb-icon-button[aria-pressed='true'],
+.tb-icon-button:hover {
+  color: var(--tb-accent) !important;
+  border-color: var(--tb-accent);
+}
+
+/* Settings */
+
+.tb-settings {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: 18px 22px;
+  border-radius: var(--tb-radius);
+  background: var(--tb-surface);
+  border: 1px solid color-mix(in srgb, var(--tb-accent) 28%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: tb-settings-in 260ms ease-out;
+}
+
+@keyframes tb-settings-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-settings {
+    animation: none;
+  }
+}
+
+.tb-settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tb-settings h2,
+.tb-settings h3 {
+  margin: 0;
+  font: 500 11px/1 var(--tb-mono);
+  letter-spacing: 0.2em;
+  color: var(--tb-muted);
+}
+
+.tb-settings-body {
+  flex: 1;
+  display: flex;
+  gap: 22px;
+}
+
+.tb-compact .tb-settings-body {
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tb-settings-column {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tb-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.tb-toggle-label {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.tb-toggle-description {
+  font-size: 11.5px;
+  color: var(--tb-muted);
+}
+
+.tb-toggle button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.tb-switch-track {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  box-sizing: border-box;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--tb-muted) 60%, transparent);
+  transition: background 0.25s;
+}
+
+.tb-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--tb-muted);
+  transition: transform 0.25s;
+}
+
+[aria-checked='true'] .tb-switch-track {
+  background: var(--tb-accent);
+  border-color: var(--tb-accent);
+}
+
+[aria-checked='true'] .tb-switch-knob {
+  transform: translateX(18px);
+  background: var(--tb-surface);
+}
+
+.tb-skin-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tb-skin-option {
+  width: 100%;
+  min-height: 40px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--tb-muted) 30%, transparent);
+  background: transparent;
+  cursor: pointer;
+}
+
+.tb-skin-option[aria-pressed='true'] {
+  border-color: var(--tb-accent);
+  background: color-mix(in srgb, var(--tb-accent) 10%, transparent);
+}
+
+.tb-swatches {
+  display: flex;
+  gap: 3px;
+}
+
+.tb-swatches span {
+  width: 10px;
+  height: 18px;
+  border-radius: 2px;
+}
+
+.tb-skin-name {
+  flex: 1;
+  text-align: left;
+  font-size: 13.5px;
+}
+
+.tb-skin-mark {
+  font: 10px/1 var(--tb-mono);
+  letter-spacing: 0.1em;
+  color: var(--tb-muted);
+}
+
+.tb-skin-option[aria-pressed='true'] .tb-skin-mark {
+  color: var(--tb-accent);
+}
+
+.tb-add-skin {
+  min-height: 40px;
+  margin-top: auto;
+  border-radius: 10px;
+  border: 1px dashed var(--tb-muted);
+  background: transparent;
+  color: var(--tb-muted) !important;
+  font: 10.5px/1 var(--tb-mono) !important;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+
+.tb-add-skin:hover {
+  color: var(--tb-accent) !important;
+  border-color: var(--tb-accent);
 }
 
 .tb-skin-error {
-  margin: 8px;
-  padding: 16px;
-  border-radius: 14px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 20px;
+  border-radius: 16px;
   background: #1b1020;
   color: #ffb4c0;
   font: 13px/1.4 -apple-system, system-ui, sans-serif;

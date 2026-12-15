@@ -1,34 +1,41 @@
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, screen, Tray } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, nativeImage, screen, shell, Tray } from 'electron';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { SkinManifest, UsageSnapshot, WidgetMode } from '../shared/skin-api';
+import type { Preferences, SkinManifest, UsageSnapshot, WidgetMode } from '../shared/skin-api';
+import { WINDOW_SIZES, windowSize, type ShellView, type WidgetState } from '../shared/widget';
 import { buildSnapshot, createAdapters } from './adapters';
 import { captureAll, fixtureSnapshot, screenshotDir } from './screenshots';
 
 const REFRESH_MS = 10_000;
-const SIZES: Record<WidgetMode, { width: number; height: number }> = {
-  expanded: { width: 340, height: 440 },
-  compact: { width: 280, height: 64 },
-};
+const SKIN_GUIDE_URL = 'https://github.com/samanthajeet/token-booth/blob/main/SKINS.md';
 
 interface Settings {
   skinId: string;
   mode: WidgetMode;
   alwaysOnTop: boolean;
+  preferences: Preferences;
   position?: { x: number; y: number };
 }
 
 const settingsPath = () => join(app.getPath('userData'), 'settings.json');
-let settings: Settings = { skinId: 'nebula', mode: 'expanded', alwaysOnTop: true };
+let settings: Settings = {
+  skinId: 'neon-hud',
+  mode: 'expanded',
+  alwaysOnTop: true,
+  preferences: { showResetTimes: true },
+};
 let skins: SkinManifest[] = [];
 let snapshot: UsageSnapshot | null = null;
 let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
+/** Only set while taking screenshots: forces the face the widget shows. */
+let forcedView: { view: ShellView; agentId?: string } | undefined;
 const adapters = createAdapters();
 
 function loadSettings(): void {
   try {
-    settings = { ...settings, ...JSON.parse(readFileSync(settingsPath(), 'utf8')) };
+    const saved = JSON.parse(readFileSync(settingsPath(), 'utf8'));
+    settings = { ...settings, ...saved, preferences: { ...settings.preferences, ...saved.preferences } };
   } catch {
     // first launch
   }
@@ -41,13 +48,13 @@ function saveSettings(): void {
 
 function defaultPosition(): { x: number; y: number } {
   const { workArea } = screen.getPrimaryDisplay();
-  return { x: workArea.x + workArea.width - SIZES.expanded.width - 16, y: workArea.y + 16 };
+  return { x: workArea.x + workArea.width - WINDOW_SIZES.expanded.width - 16, y: workArea.y + 16 };
 }
 
 function createWindow(): void {
   const { x, y } = settings.position ?? defaultPosition();
   win = new BrowserWindow({
-    ...SIZES[settings.mode],
+    ...WINDOW_SIZES[settings.mode],
     x,
     y,
     frame: false,
@@ -58,6 +65,8 @@ function createWindow(): void {
     hasShadow: false,
     skipTaskbar: true,
     show: false,
+    // The widget is never focused, so without this macOS spends the first click on focusing it.
+    acceptFirstMouse: true,
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
       contextIsolation: true,
@@ -72,12 +81,6 @@ function createWindow(): void {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event) => event.preventDefault());
 
-  win.on('moved', () => {
-    if (!win) return;
-    const [nx, ny] = win.getPosition();
-    settings.position = { x: nx, y: ny };
-    saveSettings();
-  });
   win.once('ready-to-show', () => win?.showInactive());
   win.webContents.on('did-finish-load', pushAll);
 
@@ -90,14 +93,35 @@ function applyAlwaysOnTop(): void {
 }
 
 function pushAll(): void {
-  win?.webContents.send('state', { skinId: settings.skinId, mode: settings.mode });
+  const state: WidgetState = {
+    skinId: settings.skinId,
+    mode: settings.mode,
+    alwaysOnTop: settings.alwaysOnTop,
+    preferences: settings.preferences,
+    forcedView,
+  };
+  win?.webContents.send('state', state);
   if (snapshot) win?.webContents.send('snapshot', snapshot);
+}
+
+/** The card height the widget page asked for: shorter for compact summary, taller for long settings. */
+let cardHeight: number | undefined;
+
+/** Resizes from the top-right corner, where the widget is usually docked, and keeps it on screen. */
+function applySize(): void {
+  if (!win) return;
+  const bounds = win.getBounds();
+  const size = windowSize(settings.mode, cardHeight);
+  const { workArea } = screen.getDisplayMatching(bounds);
+  const x = bounds.x + bounds.width - size.width;
+  const y = Math.max(workArea.y, Math.min(bounds.y, workArea.y + workArea.height - size.height));
+  win.setBounds({ x, y, ...size });
 }
 
 function setMode(mode: WidgetMode): void {
   settings.mode = mode;
   saveSettings();
-  win?.setBounds({ ...win.getBounds(), ...SIZES[mode] });
+  applySize();
   pushAll();
   rebuildTray();
 }
@@ -110,11 +134,27 @@ function setSkin(skinId: string): void {
   rebuildTray();
 }
 
+function setAlwaysOnTop(on: boolean): void {
+  settings.alwaysOnTop = on;
+  saveSettings();
+  applyAlwaysOnTop();
+  pushAll();
+  rebuildTray();
+}
+
 function toggleWindow(): void {
   if (!win) return;
   if (win.isVisible()) win.hide();
   else win.showInactive();
 }
+
+function openSettings(): void {
+  if (!win) return;
+  win.showInactive();
+  win.webContents.send('open-settings');
+}
+
+let dragStart: { cursor: { x: number; y: number }; window: { x: number; y: number } } | undefined;
 
 function rebuildTray(): void {
   if (!tray) {
@@ -125,6 +165,7 @@ function rebuildTray(): void {
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: 'Show / hide widget', click: toggleWindow },
+      { label: 'Settings…', click: openSettings },
       {
         label: settings.mode === 'expanded' ? 'Compact view' : 'Expanded view',
         click: () => setMode(settings.mode === 'expanded' ? 'compact' : 'expanded'),
@@ -142,11 +183,7 @@ function rebuildTray(): void {
         label: 'Always on top',
         type: 'checkbox',
         checked: settings.alwaysOnTop,
-        click: (item) => {
-          settings.alwaysOnTop = item.checked;
-          saveSettings();
-          applyAlwaysOnTop();
-        },
+        click: (item) => setAlwaysOnTop(item.checked),
       },
       { type: 'separator' },
       { label: 'Quit Token Booth', role: 'quit' },
@@ -159,38 +196,77 @@ async function refresh(): Promise<void> {
   win?.webContents.send('snapshot', snapshot);
 }
 
+function takeScreenshots(): void {
+  if (!win) return;
+  const detailsAgent = snapshot?.agents.find((a) => a.status === 'connected')?.id;
+  void captureAll(win, skins, (skinId, mode, view) => {
+    settings.skinId = skinId;
+    forcedView = { view, agentId: view === 'details' ? detailsAgent : undefined };
+    setMode(mode);
+  }).then((files) => {
+    console.log(files.join('\n'));
+    app.quit();
+  });
+}
+
 app.whenReady().then(() => {
   loadSettings();
   app.dock?.hide();
 
-  ipcMain.on('set-mode', (_e, mode: WidgetMode) => {
+  ipcMain.on('set-mode', (_e, mode: unknown) => {
     if (mode === 'expanded' || mode === 'compact') setMode(mode);
   });
   ipcMain.on('set-skin', (_e, skinId: unknown) => {
     if (typeof skinId === 'string') setSkin(skinId);
   });
-  ipcMain.on('hide', () => win?.hide());
-  ipcMain.on('skins', (_e, list: SkinManifest[]) => {
-    skins = Array.isArray(list) ? list : [];
+  ipcMain.on('set-always-on-top', (_e, on: unknown) => {
+    if (typeof on === 'boolean') setAlwaysOnTop(on);
+  });
+  ipcMain.on('set-preference', (_e, key: unknown, value: unknown) => {
+    if (key === 'showResetTimes' && typeof value === 'boolean') {
+      settings.preferences = { ...settings.preferences, [key]: value };
+      saveSettings();
+      pushAll();
+    }
+  });
+  ipcMain.on('open-skin-guide', () => void shell.openExternal(SKIN_GUIDE_URL));
+  ipcMain.on('set-card-height', (_e, height: unknown) => {
+    const next = typeof height === 'number' && height >= 80 && height < 2000 ? Math.ceil(height) : undefined;
+    if (next === cardHeight) return;
+    cardHeight = next;
+    applySize();
+  });
+  ipcMain.on('drag-start', () => {
+    if (!win) return;
+    const [x, y] = win.getPosition();
+    dragStart = { cursor: screen.getCursorScreenPoint(), window: { x, y } };
+  });
+  ipcMain.on('drag-move', () => {
+    if (!win || !dragStart) return;
+    const cursor = screen.getCursorScreenPoint();
+    win.setPosition(
+      dragStart.window.x + cursor.x - dragStart.cursor.x,
+      dragStart.window.y + cursor.y - dragStart.cursor.y,
+    );
+  });
+  ipcMain.on('drag-end', () => {
+    if (!win || !dragStart) return;
+    dragStart = undefined;
+    const [x, y] = win.getPosition();
+    settings.position = { x, y };
+    saveSettings();
+  });
+  ipcMain.on('skins', (_e, list: unknown) => {
+    skins = Array.isArray(list) ? (list as SkinManifest[]) : [];
     if (!skins.some((s) => s.id === settings.skinId) && skins[0]) setSkin(skins[0].id);
     rebuildTray();
-    if (screenshotDir && win) {
-      void captureAll(win, skins, (skinId, mode) => {
-        settings.skinId = skinId;
-        settings.mode = mode;
-        win?.setBounds({ ...win.getBounds(), ...SIZES[mode] });
-        pushAll();
-      }).then((files) => {
-        console.log(files.join('\n'));
-        app.quit();
-      });
-    }
+    if (screenshotDir) takeScreenshots();
   });
 
   createWindow();
   rebuildTray();
   void refresh();
-  setInterval(() => void refresh(), REFRESH_MS);
+  if (!screenshotDir) setInterval(() => void refresh(), REFRESH_MS);
 });
 
 // The widget lives in the menu bar; closing its window does not quit the app.

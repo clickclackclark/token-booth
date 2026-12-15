@@ -7,12 +7,103 @@
       "status": "connected",
       "activity": "active",
       "model": "claude-opus-5-5",
-      "today": { "input": 336, "output": 98590, "cacheRead": 33127283, "cacheWrite": 674902, "total": 33901111 },
-      "last7Days": { "input": 1802, "output": 527085, "cacheRead": 148273868, "cacheWrite": 5758058, "total": 154560813 },
+      "today": {
+        "input": 336,
+        "output": 98590,
+        "cacheRead": 32427283,
+        "cacheWrite": 1374902,
+        "total": 33901111
+      },
+      "last7Days": {
+        "input": 1802,
+        "output": 527085,
+        "cacheRead": 148273868,
+        "cacheWrite": 5758058,
+        "total": 154560813
+      },
       "sessionsToday": 4,
+      "toolCallsToday": 281,
+      "daily": [
+        {
+          "date": "2026-12-09",
+          "total": 25983102
+        },
+        {
+          "date": "2026-12-10",
+          "total": 0
+        },
+        {
+          "date": "2026-12-11",
+          "total": 32089225
+        },
+        {
+          "date": "2026-12-12",
+          "total": 0
+        },
+        {
+          "date": "2026-12-13",
+          "total": 0
+        },
+        {
+          "date": "2026-12-14",
+          "total": 62587375
+        },
+        {
+          "date": "2026-12-15",
+          "total": 33901111
+        }
+      ],
+      "hourly": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1200000,
+        4100000,
+        2600000,
+        0,
+        3000000,
+        6900000,
+        8100000,
+        5200000,
+        2801111
+      ],
+      "modelsToday": [
+        {
+          "model": "claude-opus-5-5",
+          "total": 29100000
+        },
+        {
+          "model": "claude-sonnet-5-5",
+          "total": 4101111
+        },
+        {
+          "model": "claude-haiku-5-5",
+          "total": 700000
+        }
+      ],
       "limits": [
-        { "label": "Session · 5h", "percentUsed": 64, "resetsAt": "Dec 15 at 4:50pm" },
-        { "label": "Week · all models", "percentUsed": 18, "resetsAt": "Dec 18 at 4pm" }
+        {
+          "label": "5-hour",
+          "percentUsed": 64,
+          "resetsInMinutes": 102
+        },
+        {
+          "label": "Weekly · all models",
+          "percentUsed": 21,
+          "resetsInMinutes": 4320
+        }
       ]
     },
     {
@@ -20,26 +111,170 @@
       "name": "Codex",
       "status": "connected",
       "activity": "idle",
-      "model": "gpt-5.5-codex",
-      "today": { "input": 182000, "output": 41000, "cacheRead": 2900000, "cacheWrite": 0, "total": 3123000 },
-      "last7Days": { "input": 910000, "output": 230000, "cacheRead": 14100000, "cacheWrite": 0, "total": 15240000 },
+      "model": "gpt-6-luna",
+      "plan": "plus",
+      "today": {
+        "input": 182000,
+        "output": 41000,
+        "cacheRead": 2900000,
+        "cacheWrite": 0,
+        "total": 3123000
+      },
+      "last7Days": {
+        "input": 910000,
+        "output": 230000,
+        "cacheRead": 14100000,
+        "cacheWrite": 0,
+        "total": 15240000
+      },
       "sessionsToday": 2,
-      "limits": [{ "label": "Primary · 5h", "percentUsed": 22 }]
-    },
-    {
-      "id": "cursor",
-      "name": "Cursor",
-      "status": "no-data",
-      "activity": "idle",
-      "today": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "total": 0 },
-      "last7Days": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "total": 0 },
-      "sessionsToday": 0,
-      "limits": [],
-      "note": "No local token data"
+      "toolCallsToday": 37,
+      "daily": [
+        {
+          "date": "2026-12-09",
+          "total": 1200000
+        },
+        {
+          "date": "2026-12-10",
+          "total": 2400000
+        },
+        {
+          "date": "2026-12-11",
+          "total": 1900000
+        },
+        {
+          "date": "2026-12-12",
+          "total": 0
+        },
+        {
+          "date": "2026-12-13",
+          "total": 800000
+        },
+        {
+          "date": "2026-12-14",
+          "total": 5817000
+        },
+        {
+          "date": "2026-12-15",
+          "total": 3123000
+        }
+      ],
+      "hourly": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        400000,
+        900000,
+        0,
+        1100000,
+        600000,
+        123000
+      ],
+      "modelsToday": [
+        {
+          "model": "gpt-6-luna",
+          "total": 3123000
+        }
+      ],
+      "limits": [
+        {
+          "label": "5-hour",
+          "percentUsed": 41,
+          "resetsInMinutes": 190
+        },
+        {
+          "label": "Weekly",
+          "percentUsed": 12,
+          "resetsInMinutes": 7200
+        }
+      ]
     }
   ],
   "totals": {
-    "today": { "input": 182336, "output": 139590, "cacheRead": 36027283, "cacheWrite": 674902, "total": 37024111 },
-    "last7Days": { "input": 911802, "output": 757085, "cacheRead": 162373868, "cacheWrite": 5758058, "total": 169800813 }
+    "today": {
+      "input": 182336,
+      "output": 139590,
+      "cacheRead": 35327283,
+      "cacheWrite": 1374902,
+      "total": 37024111
+    },
+    "last7Days": {
+      "input": 911802,
+      "output": 757085,
+      "cacheRead": 162373868,
+      "cacheWrite": 5758058,
+      "total": 169800813
+    },
+    "daily": [
+      {
+        "date": "2026-12-09",
+        "total": 27183102
+      },
+      {
+        "date": "2026-12-10",
+        "total": 2400000
+      },
+      {
+        "date": "2026-12-11",
+        "total": 33989225
+      },
+      {
+        "date": "2026-12-12",
+        "total": 0
+      },
+      {
+        "date": "2026-12-13",
+        "total": 800000
+      },
+      {
+        "date": "2026-12-14",
+        "total": 68404375
+      },
+      {
+        "date": "2026-12-15",
+        "total": 37024111
+      }
+    ],
+    "hourly": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1200000,
+      4100000,
+      2600000,
+      400000,
+      3900000,
+      6900000,
+      9200000,
+      5800000,
+      2924111
+    ]
   }
 }

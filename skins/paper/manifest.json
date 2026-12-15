@@ -1,0 +1,21 @@
+{
+  "id": "paper",
+  "name": "Paper",
+  "author": "samanthajeet",
+  "description": "A light theme on the Neon HUD layout: warm paper, ink-coloured agents.",
+  "version": "1.0.0",
+  "apiVersion": 2,
+  "layout": "neon-hud",
+  "theme": {
+    "dark": false,
+    "surface": "#fbf8f2",
+    "text": "#1c1b18",
+    "muted": "#5e5a52",
+    "accent": "#1d5fd1",
+    "live": "#15803d",
+    "agents": ["#c2410c", "#0f766e", "#6d3fd0", "#15803d"],
+    "fontFamily": "-apple-system, 'SF Pro Display', system-ui, sans-serif",
+    "monoFamily": "'SF Mono', ui-monospace, Menlo, monospace",
+    "radius": 28
+  }
+}

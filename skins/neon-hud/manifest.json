@@ -1,0 +1,20 @@
+{
+  "id": "neon-hud",
+  "name": "Neon HUD",
+  "author": "samanthajeet",
+  "description": "The default skin: a dark heads-up display with a ring per agent and a flip side for details.",
+  "version": "1.0.0",
+  "apiVersion": 2,
+  "theme": {
+    "dark": true,
+    "surface": "#0c1222",
+    "text": "#e8f0ff",
+    "muted": "#8fa3c4",
+    "accent": "#4fe3f0",
+    "live": "#7df0a8",
+    "agents": ["#ff9466", "#4fe3f0", "#b8a4ff", "#7df0a8"],
+    "fontFamily": "-apple-system, 'SF Pro Display', system-ui, sans-serif",
+    "monoFamily": "'SF Mono', ui-monospace, Menlo, monospace",
+    "radius": 22
+  }
+}

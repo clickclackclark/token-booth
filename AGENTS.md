@@ -7,4 +7,4 @@
 - Adapters in `src/main/adapters/` are read-only. Never write to an agent's
   files or settings.
 - Before finishing, run `npm run check`. If you changed a skin, also run
-  `npm run screenshots` and look at both PNGs.
+  `npm run screenshots` and look at its six PNGs (summary, details and settings, in both sizes).

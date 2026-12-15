@@ -1,6 +1,6 @@
 import { open, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { emptyCounts, type TokenCounts } from '../../shared/skin-api';
+import { emptyCounts, type DayTotal, type ModelShare, type TokenCounts } from '../../shared/skin-api';
 
 /**
  * Reads append-only JSONL files incrementally: each call returns only the complete
@@ -80,41 +80,102 @@ export function addCounts(into: TokenCounts, add: TokenCounts): void {
   into.total += add.total;
 }
 
-/**
- * Token counts and session ids bucketed by local day, so "today" and
- * "last 7 days" can be summed without rereading files.
- */
-export class DailyLedger {
-  private days = new Map<string, { counts: TokenCounts; sessions: Set<string> }>();
+export interface LedgerSummary {
+  today: TokenCounts;
+  last7Days: TokenCounts;
+  sessionsToday: number;
+  toolCallsToday: number;
+  daily: DayTotal[];
+  hourly: number[];
+  modelsToday: ModelShare[];
+}
 
-  add(day: string, sessionId: string, counts: TokenCounts): void {
-    let bucket = this.days.get(day);
-    if (!bucket) {
-      bucket = { counts: emptyCounts(), sessions: new Set() };
-      this.days.set(day, bucket);
-    }
+interface HourBucket {
+  counts: TokenCounts;
+  sessions: Set<string>;
+  models: Map<string, number>;
+  toolCalls: number;
+}
+
+const HOUR_MS = 60 * 60_000;
+
+/**
+ * Token counts bucketed by local hour, so today, the last 7 days, the last 24 hours
+ * and per-model shares can all be summed without rereading files.
+ */
+export class UsageLedger {
+  private hours = new Map<number, HourBucket>();
+
+  add(at: Date, sessionId: string, counts: TokenCounts, model?: string): void {
+    const bucket = this.bucket(at);
     addCounts(bucket.counts, counts);
     bucket.sessions.add(sessionId);
+    if (model) bucket.models.set(model, (bucket.models.get(model) ?? 0) + counts.total);
   }
 
-  summarize(now: Date): { today: TokenCounts; last7Days: TokenCounts; sessionsToday: number } {
-    const today = dayKey(now);
-    const window = new Set<string>();
-    for (let i = 0; i < 7; i++) {
+  addToolCalls(at: Date, count = 1): void {
+    this.bucket(at).toolCalls += count;
+  }
+
+  summarize(now: Date): LedgerSummary {
+    const todayKey = dayKey(now);
+    const days: string[] = [];
+    for (let i = 6; i >= 0; i--) {
       const d = new Date(now);
       d.setDate(d.getDate() - i);
-      window.add(dayKey(d));
+      days.push(dayKey(d));
     }
+    const dayTotals = new Map(days.map((d) => [d, 0]));
+    const currentHour = hourStart(now);
+    const hourly = new Array<number>(24).fill(0);
+    const today = emptyCounts();
     const last7Days = emptyCounts();
-    for (const [day, bucket] of this.days) {
-      if (window.has(day)) addCounts(last7Days, bucket.counts);
-      else if (day < today) this.days.delete(day);
+    const sessions = new Set<string>();
+    const models = new Map<string, number>();
+    let toolCallsToday = 0;
+
+    for (const [start, bucket] of this.hours) {
+      const day = dayKey(new Date(start));
+      if (!dayTotals.has(day)) {
+        if (start < currentHour) this.hours.delete(start);
+        continue;
+      }
+      addCounts(last7Days, bucket.counts);
+      dayTotals.set(day, (dayTotals.get(day) ?? 0) + bucket.counts.total);
+      const hoursAgo = Math.round((currentHour - start) / HOUR_MS);
+      if (hoursAgo >= 0 && hoursAgo < 24) hourly[23 - hoursAgo] += bucket.counts.total;
+      if (day === todayKey) {
+        addCounts(today, bucket.counts);
+        bucket.sessions.forEach((s) => sessions.add(s));
+        bucket.models.forEach((n, m) => models.set(m, (models.get(m) ?? 0) + n));
+        toolCallsToday += bucket.toolCalls;
+      }
     }
-    const todayBucket = this.days.get(today);
+
     return {
-      today: todayBucket ? { ...todayBucket.counts } : emptyCounts(),
+      today,
       last7Days,
-      sessionsToday: todayBucket?.sessions.size ?? 0,
+      sessionsToday: sessions.size,
+      toolCallsToday,
+      daily: days.map((date) => ({ date, total: dayTotals.get(date) ?? 0 })),
+      hourly,
+      modelsToday: [...models].map(([model, total]) => ({ model, total })).sort((a, b) => b.total - a.total),
     };
   }
+
+  private bucket(at: Date): HourBucket {
+    const start = hourStart(at);
+    let bucket = this.hours.get(start);
+    if (!bucket) {
+      bucket = { counts: emptyCounts(), sessions: new Set(), models: new Map(), toolCalls: 0 };
+      this.hours.set(start, bucket);
+    }
+    return bucket;
+  }
+}
+
+function hourStart(date: Date): number {
+  const d = new Date(date);
+  d.setMinutes(0, 0, 0);
+  return d.getTime();
 }

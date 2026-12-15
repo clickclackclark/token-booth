@@ -1,0 +1,21 @@
+{
+  "id": "terminal",
+  "name": "Terminal",
+  "author": "samanthajeet",
+  "description": "Phosphor green on black, all monospace, on the Neon HUD layout.",
+  "version": "1.0.0",
+  "apiVersion": 2,
+  "layout": "neon-hud",
+  "theme": {
+    "dark": true,
+    "surface": "#040a06",
+    "text": "#c8ffd4",
+    "muted": "#6fbf86",
+    "accent": "#7dffa0",
+    "live": "#7dffa0",
+    "agents": ["#ffb000", "#7dffa0", "#5ce1ff", "#ff6fa8"],
+    "fontFamily": "'SF Mono', ui-monospace, Menlo, monospace",
+    "monoFamily": "'SF Mono', ui-monospace, Menlo, monospace",
+    "radius": 4
+  }
+}

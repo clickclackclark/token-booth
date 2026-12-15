@@ -1,10 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
-import type { SkinManifest, UsageSnapshot, WidgetMode } from '../shared/skin-api';
-
-export interface WidgetState {
-  skinId: string;
-  mode: WidgetMode;
-}
+import type { Preferences, SkinManifest, UsageSnapshot, WidgetMode } from '../shared/skin-api';
+import type { WidgetState } from '../shared/widget';
 
 function subscribe<T>(channel: string, callback: (value: T) => void): () => void {
   const listener = (_event: IpcRendererEvent, value: T) => callback(value);
@@ -15,10 +11,18 @@ function subscribe<T>(channel: string, callback: (value: T) => void): () => void
 const api = {
   onSnapshot: (callback: (snapshot: UsageSnapshot) => void) => subscribe('snapshot', callback),
   onState: (callback: (state: WidgetState) => void) => subscribe('state', callback),
+  onOpenSettings: (callback: () => void) => subscribe('open-settings', callback),
+  setCardHeight: (height: number) => ipcRenderer.send('set-card-height', height),
+  dragStart: () => ipcRenderer.send('drag-start'),
+  dragMove: () => ipcRenderer.send('drag-move'),
+  dragEnd: () => ipcRenderer.send('drag-end'),
   setMode: (mode: WidgetMode) => ipcRenderer.send('set-mode', mode),
   setSkin: (skinId: string) => ipcRenderer.send('set-skin', skinId),
+  setAlwaysOnTop: (on: boolean) => ipcRenderer.send('set-always-on-top', on),
+  setPreference: <K extends keyof Preferences>(key: K, value: Preferences[K]) =>
+    ipcRenderer.send('set-preference', key, value),
+  openSkinGuide: () => ipcRenderer.send('open-skin-guide'),
   reportSkins: (skins: SkinManifest[]) => ipcRenderer.send('skins', skins),
-  hide: () => ipcRenderer.send('hide'),
 };
 
 export type TokenBoothApi = typeof api;
