@@ -109,9 +109,11 @@ function AgentRow({
           {connected && <ChevronIcon />}
         </span>
       </span>
-      <span className="neon-hud-track">
-        <span className="neon-hud-fill" style={{ width: `${limit?.percentUsed ?? 0}%` }} />
-      </span>
+      {limit && (
+        <span className="neon-hud-track">
+          <span className="neon-hud-fill" style={{ width: `${limit.percentUsed}%` }} />
+        </span>
+      )}
       {showFoot && (
         <span className="neon-hud-row-foot neon-hud-mono">
           <span>{connected ? `${formatTokens(agent.today.total)} tok` : agent.note}</span>
@@ -132,28 +134,31 @@ function AgentRow({
 }
 
 function Rings({ agents, total }: { agents: AgentUsage[]; total: number }) {
-  const label = agents
-    .filter((a) => a.limits[0])
-    .map((a) => `${a.name} ${a.limits[0].percentUsed}% of ${a.limits[0].label} limit`)
-    .join(', ');
+  // A ring is a limit gauge, so only agents that report a limit get one.
+  const limited = agents.filter((a) => a.limits[0]);
+  const label = limited.map((a) => `${a.name} ${a.limits[0].percentUsed}% of ${a.limits[0].label} limit`).join(', ');
   return (
     <div className="neon-hud-rings">
       <svg width="200" height="200" viewBox="0 0 200 200" role="img" aria-label={label || 'No limits reported'}>
-        {agents.map((agent, i) => {
+        {limited.length === 0 && <circle cx="100" cy="100" r={RING_RADII[0]} className="neon-hud-ring-track" />}
+        {limited.map((agent, i) => {
           const r = RING_RADII[i];
           const c = 2 * Math.PI * r;
-          const pct = agent.limits[0]?.percentUsed ?? 0;
+          const pct = agent.limits[0].percentUsed;
           return (
             <g key={agent.id} style={agentStyle(agent)}>
               <circle cx="100" cy="100" r={r} className="neon-hud-ring-track" />
-              <circle
-                cx="100"
-                cy="100"
-                r={r}
-                className="neon-hud-ring-fill"
-                strokeDasharray={`${(c * pct) / 100} ${c}`}
-                transform="rotate(-90 100 100)"
-              />
+              {/* A zero-length stroke with round caps still draws a dot. */}
+              {pct > 0 && (
+                <circle
+                  cx="100"
+                  cy="100"
+                  r={r}
+                  className="neon-hud-ring-fill"
+                  strokeDasharray={`${(c * pct) / 100} ${c}`}
+                  transform="rotate(-90 100 100)"
+                />
+              )}
             </g>
           );
         })}

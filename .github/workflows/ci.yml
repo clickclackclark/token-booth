@@ -23,6 +23,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run check
       - run: npm run build
+      - name: install.sh parses
+        run: bash -n install.sh
 
   skin-pr-scope:
     if: github.event_name == 'pull_request'

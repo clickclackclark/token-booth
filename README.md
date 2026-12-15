@@ -31,18 +31,37 @@ shown without an API key.
 
 ## Install
 
-**[Download Token-Booth.dmg](https://github.com/samanthajeet/token-booth/releases/latest/download/Token-Booth.dmg)**
-for Macs with Apple Silicon (M1 or later), or see [all releases](https://github.com/samanthajeet/token-booth/releases).
+For Macs with Apple Silicon (M1 or later). There are two ways to install it.
 
-1. Open the DMG and drag **Token Booth** into **Applications**.
-2. Open Token Booth. macOS says it can't verify the app, because it isn't
-   signed with a paid Apple Developer ID. Click **Done**.
-3. Open **System Settings → Privacy & Security**, scroll down to **Security**,
-   click **Open Anyway** next to Token Booth, and confirm.
+### In Terminal (quickest)
 
-You do this once. The widget appears in the top-right corner of your screen,
-and **◉** appears in the menu bar. That's the whole setup: it finds the agents
-you already use. To update, download the new DMG and replace the app.
+```bash
+curl -fsSL https://raw.githubusercontent.com/samanthajeet/token-booth/main/install.sh | bash
+```
+
+This downloads the latest release, puts **Token Booth** in **Applications** and
+opens it. macOS doesn't block apps installed this way, so there are no extra
+steps. Run it again to update. [Read the script](install.sh) first if you like.
+
+### From the DMG
+
+1. **[Download Token-Booth.dmg](https://github.com/samanthajeet/token-booth/releases/latest/download/Token-Booth.dmg)**,
+   open it, and drag **Token Booth** into **Applications**.
+2. Open Token Booth. macOS shows *"Token Booth" Not Opened*, with **Move to
+   Trash** and **Done**. Click **Done**. (This happens because the app isn't
+   signed with a paid Apple Developer ID; it isn't damaged.)
+3. Open **System Settings → Privacy & Security** and scroll down to
+   **Security**. Next to *"Token Booth" was blocked to protect your Mac*,
+   click **Open Anyway**.
+4. In the dialog that appears, click **Open Anyway** again and enter your
+   password or use Touch ID.
+
+You only do this once. If **Open Anyway** isn't there, open Token Booth again
+and go straight back to Privacy & Security: the button only appears for a while
+after a blocked launch.
+
+Either way, the widget appears in the top-right corner of your screen, and
+**◉** appears in the menu bar. It finds the agents you already use.
 
 ## Using it
 
