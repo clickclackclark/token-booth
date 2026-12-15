@@ -22,12 +22,13 @@ already record.
 | --------------- | ---------------------------------------------------------------------------- | -------------------------------------------------- |
 | **Claude Code** | Session transcripts in `~/.claude/projects/`, plus `claude -p /usage` every 5 minutes | Tokens by type, models, sessions, tool calls, 5-hour and weekly plan limits |
 | **Codex CLI**   | Session logs in `~/.codex/sessions/`                                          | Tokens by type, model, plan, sessions, tool calls, rate-limit windows |
+| **GitHub Copilot** | Copilot Chat's session files in VS Code's storage (`~/Library/Application Support/Code/User/`) | Prompt and output tokens, models, sessions, tool calls. Copilot records no cache split or quota, so no limit bar |
 An agent appears once its own logs on your machine have recorded tokens in the
 last 7 days. If you haven't used one this week, it stays hidden until you do.
 `CLAUDE_CONFIG_DIR` and `CODEX_HOME` are honoured.
 
-Cursor and GitHub Copilot don't store token counts on disk, so they can't be
-shown without an API key.
+Grok Build (formerly Cursor) and the Copilot CLI don't store token counts on
+disk, so they can't be shown without an API key.
 
 ## Install
 

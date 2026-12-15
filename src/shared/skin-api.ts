@@ -126,7 +126,7 @@ export interface SkinTheme {
   accent: string;
   /** "Live" indicator colour. */
   live: string;
-  /** Four agent colours, in the order Claude Code, Codex, Cursor, Copilot; others reuse them. */
+  /** Four agent colours, in the order Claude Code, Codex, Grok Build, GitHub Copilot; others reuse them. */
   agents: [string, string, string, string];
   fontFamily: string;
   monoFamily: string;
