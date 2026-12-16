@@ -23,12 +23,15 @@ already record.
 | **Claude Code** | Session transcripts in `~/.claude/projects/`, plus `claude -p /usage` every 5 minutes | Tokens by type, models, sessions, tool calls, 5-hour and weekly plan limits |
 | **Codex CLI**   | Session logs in `~/.codex/sessions/`                                          | Tokens by type, model, plan, sessions, tool calls, rate-limit windows |
 | **GitHub Copilot** | Copilot Chat's session files in VS Code's storage (`~/Library/Application Support/Code/User/`) | Prompt and output tokens, models, sessions, tool calls. Copilot records no cache split or quota, so no limit bar |
+| **Grok Build** (formerly Cursor) | `grok usage --json` every 5 minutes, from xAI's `grok` CLI | Plan limit (monthly on Team plans) and reset. Grok Build keeps no token counts on disk, so no tokens |
 An agent appears once its own logs on your machine have recorded tokens in the
-last 7 days. If you haven't used one this week, it stays hidden until you do.
+last 7 days, or once it reports a plan limit. If you haven't used one this week,
+it stays hidden until you do.
 `CLAUDE_CONFIG_DIR` and `CODEX_HOME` are honoured.
 
-Grok Build (formerly Cursor) and the Copilot CLI don't store token counts on
-disk, so they can't be shown without an API key.
+Grok Build needs the `grok` CLI (`curl -fsSL https://x.ai/cli/unified/install.sh | bash`),
+signed in once. The older `cursor-agent` CLI has no usage command. The Copilot
+CLI doesn't store token counts on disk, so it isn't shown.
 
 ## Install
 
@@ -94,8 +97,9 @@ new DMG, replace the app, and go through **Open Anyway** once more.
 - **One update check a day.** Token Booth asks GitHub for the latest release
   version, which sends nothing but the request itself (GitHub sees your IP
   address). Turn it off in Settings with **Check for updates**.
-- **`claude -p /usage`** is answered by the Claude Code CLI itself. It makes no
-  model call and uses no tokens.
+- **`claude -p /usage`** and **`grok usage --json`** are answered by each
+  agent's own CLI, with its own sign-in. They make no model call and use no
+  tokens or credits, and Token Booth never sees either sign-in.
 
 ## Skins
 

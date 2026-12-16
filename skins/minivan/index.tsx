@@ -3,7 +3,7 @@ import type { AgentUsage, DayTotal, LimitWindow, SkinProps, UsageCounter } from 
 import { formatCacheHit, formatCounter, formatModel, formatReset, formatTokens } from '@token-booth/skin-api';
 import './style.css';
 
-const AGENT_SLOTS: Record<string, number> = { 'claude-code': 0, codex: 1, cursor: 2, copilot: 3 };
+const AGENT_SLOTS: Record<string, number> = { 'claude-code': 0, codex: 1, 'grok-build': 2, cursor: 2, copilot: 3 };
 const DAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 export default function Minivan(props: SkinProps) {

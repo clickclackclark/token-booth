@@ -3,11 +3,12 @@ import { addCounts } from './jsonl';
 import { ClaudeCodeAdapter } from './claude-code';
 import { CodexAdapter } from './codex';
 import { CopilotAdapter } from './copilot';
+import { GrokBuildAdapter } from './grok-build';
 import type { AgentAdapter } from './types';
 
 /** Add a provider by writing an adapter and listing it here. */
 export function createAdapters(): AgentAdapter[] {
-  return [new ClaudeCodeAdapter(), new CodexAdapter(), new CopilotAdapter()];
+  return [new ClaudeCodeAdapter(), new CodexAdapter(), new CopilotAdapter(), new GrokBuildAdapter()];
 }
 
 export async function buildSnapshot(adapters: AgentAdapter[], now = new Date()): Promise<UsageSnapshot> {
@@ -15,7 +16,7 @@ export async function buildSnapshot(adapters: AgentAdapter[], now = new Date()):
   for (const agent of agents) {
     if (agent.status === 'error') console.warn(`[token-booth] ${agent.name}: ${agent.note}`);
   }
-  const shown = agents.filter(hasLocalTokens);
+  const shown = agents.filter(isShown);
   const today = emptyCounts();
   const last7Days = emptyCounts();
   const hourly = new Array<number>(24).fill(0);
@@ -32,9 +33,9 @@ export async function buildSnapshot(adapters: AgentAdapter[], now = new Date()):
   return { generatedAt: now.toISOString(), agents: shown, totals: { today, last7Days, daily, hourly } };
 }
 
-/** The widget only shows an agent whose own logs on this machine recorded tokens in the last 7 days. */
-function hasLocalTokens(agent: AgentUsage): boolean {
-  return agent.status === 'connected' && agent.last7Days.total > 0;
+/** The widget shows an agent that recorded tokens on this machine in the last 7 days, or reports a plan limit. */
+function isShown(agent: AgentUsage): boolean {
+  return agent.status === 'connected' && (agent.last7Days.total > 0 || agent.limits.length > 0);
 }
 
 async function readOne(adapter: AgentAdapter, now: Date): Promise<AgentUsage> {

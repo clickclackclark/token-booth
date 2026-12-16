@@ -3,7 +3,7 @@ import type { AgentUsage, LimitWindow, SkinProps, UsageCounter } from '@token-bo
 import { formatCacheHit, formatCounter, formatModel, formatReset, formatTokens } from '@token-booth/skin-api';
 import './style.css';
 
-const AGENT_SLOTS: Record<string, number> = { 'claude-code': 0, codex: 1, cursor: 2, copilot: 3 };
+const AGENT_SLOTS: Record<string, number> = { 'claude-code': 0, codex: 1, 'grok-build': 2, cursor: 2, copilot: 3 };
 const RING_RADII = [88, 71, 54, 37];
 
 export default function NeonHud(props: SkinProps) {
