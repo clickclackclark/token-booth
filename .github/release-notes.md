@@ -1,8 +1,6 @@
 ## What's new
 
-- **GitHub Copilot:** Copilot Chat in VS Code now shows up, with tokens, models, sessions, tool calls, and credits used this month with the monthly reset.
-- **Two new skins:** Receipt, and Minivan by @clickclackclark. Paper has been retired.
-- **Update notice:** Token Booth now tells you when a new version is out, and how to install it.
+- **Grok Build:** Token Booth now shows Grok Build (formerly Cursor): tokens, models and sessions from the `grok` CLI, and your plan's limit and reset. Install xAI's CLI with `curl -fsSL https://x.ai/cli/unified/install.sh | bash` and sign in once. Chats in the Grok Build app count toward the limit but record no tokens.
 
 ## Install
 
