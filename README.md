@@ -23,7 +23,7 @@ already record.
 | **Claude Code** | Session transcripts in `~/.claude/projects/`, plus `claude -p /usage` every 5 minutes | Tokens by type, models, sessions, tool calls, 5-hour and weekly plan limits |
 | **Codex CLI**   | Session logs in `~/.codex/sessions/`                                          | Tokens by type, model, plan, sessions, tool calls, rate-limit windows |
 | **GitHub Copilot** | Copilot Chat's session files in VS Code's storage (`~/Library/Application Support/Code/User/`) | Prompt and output tokens, models, sessions, tool calls. Copilot records no cache split or quota, so no limit bar |
-| **Grok Build** (formerly Cursor) | `grok usage --json` every 5 minutes, from xAI's `grok` CLI | Plan limit (monthly on Team plans) and reset. Grok Build keeps no token counts on disk, so no tokens |
+| **Grok Build** (formerly Cursor) | The `grok` CLI's session usage in `~/.grok/agent-host/sessions/`, plus `grok usage --json` every 5 minutes | Tokens by type, models and sessions from the CLI, and the plan limit (monthly on Team plans) with its reset. Chats in the Grok Build app record no tokens, so they count only toward the limit |
 An agent appears once its own logs on your machine have recorded tokens in the
 last 7 days, or once it reports a plan limit. If you haven't used one this week,
 it stays hidden until you do.
