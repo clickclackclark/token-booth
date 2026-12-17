@@ -1,71 +1,51 @@
-/* Minivan: an early-2000s family minivan dashboard at dusk. */
+/* Minivan 1.1: a two-tone early-2000s minivan cabin. Light grey moulded plastic, a charcoal
+   hood over black gauges, teal VFDs, an amber message centre and charcoal seat cloth. */
 
 .minivan-card {
-  --minivan-face: #0b0b0a;
-  --minivan-vfd-bg: #070908;
-  --minivan-panel: color-mix(in srgb, var(--tb-surface) 70%, #000);
-  --minivan-needle: #ff8a3d;
-  --minivan-red: #ff5a4a;
-  --minivan-tick: #8f897f;
+  /* Display windows and moulded parts. Measured contrast is in the comments. */
+  --minivan-din: 'DIN Condensed', 'DIN Alternate', -apple-system, system-ui, sans-serif;
+  --minivan-hood: #2a2927;
+  --minivan-face: #0b0b0b;
+  --minivan-ink: #f2efe8; /* 17.1:1 on the black face */
+  --minivan-ink-dim: #a39e95; /* 7.4:1 on the black face */
+  --minivan-plate-ink: #e6e2da; /* 11.3:1 on the charcoal hood */
+  --minivan-plate-dim: #b3ada3; /* 6.5:1 on the charcoal hood */
+  --minivan-vfd-bg: #07100f;
+  --minivan-teal: #5fe0d0; /* 12.0:1 on the VFD window */
+  --minivan-teal-dim: #3f9e93; /* 6.0:1 on the VFD window */
+  --minivan-amber-bg: #160d04;
+  --minivan-amber: #ffa63d; /* 9.9:1 on the amber window */
+  --minivan-red: #e5392b; /* 4.6:1 on the black face */
+  --minivan-lcd: #0c1422;
+  --minivan-lcd-ink: #d4e2f0; /* 14.0:1 on the drop-down screen */
+  --minivan-lcd-dim: #8ea3bb; /* 7.1:1 on the drop-down screen */
+  --minivan-green: #5ee07a; /* 10.9:1 on the drop-down screen */
   --minivan-agent: var(--tb-accent);
   position: relative;
   height: 100%;
   box-sizing: border-box;
-  padding: 18px 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
   overflow: hidden;
   border-radius: var(--tb-radius);
   font-family: var(--tb-font);
   color: var(--tb-text);
-  /* Fabric weave, a soft new-car sheen, then the surface at 96%. */
+  /* Light warm-grey injection-moulded plastic: a soft top highlight over the surface at 96%. */
   background:
-    linear-gradient(165deg, rgba(255, 255, 255, 0.07), transparent 34%),
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 4px),
-    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.09) 0 1px, transparent 1px 4px),
+    radial-gradient(120% 60% at 50% 0%, rgba(255, 255, 255, 0.32), transparent 60%),
+    linear-gradient(180deg, transparent 55%, rgba(0, 0, 0, 0.07)),
     color-mix(in srgb, var(--tb-surface) 96%, transparent);
-  border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 6px 14px rgba(0, 0, 0, 0.4);
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.12),
+    0 6px 14px rgba(0, 0, 0, 0.35);
 }
 
-.minivan-compact {
-  padding: 14px 16px;
-  gap: 10px;
-}
-
-/* Moulded-plastic inset panel. */
-.minivan-panel {
-  border-radius: 12px;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.18), rgba(255, 255, 255, 0.03)), var(--minivan-panel);
-  box-shadow:
-    inset 0 2px 4px rgba(0, 0, 0, 0.55),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-    0 1px 0 rgba(255, 255, 255, 0.05);
-}
-
-.minivan-mono,
-.minivan-label,
-.minivan-eyebrow,
-.minivan-hint,
-.minivan-badge,
-.minivan-cue,
-.minivan-rew,
-.minivan-vfd {
-  font-family: var(--tb-mono);
-}
-
-.minivan-muted,
-.minivan-label {
-  color: var(--tb-muted);
-}
-
-.minivan-label {
-  font-size: 9.5px;
-  letter-spacing: 0.16em;
-  line-height: 1.5;
+.minivan-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .minivan-ellipsis {
@@ -75,65 +55,1348 @@
   min-width: 0;
 }
 
-/* VFD readout: teal on near-black glass. */
-.minivan-vfd {
-  color: var(--tb-accent);
-  text-shadow: 0 0 6px color-mix(in srgb, var(--tb-accent) 55%, transparent);
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---------- header ---------- */
-
-.minivan-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 32px;
-  padding-right: 34px; /* room for the air freshener */
-}
-
-.minivan-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 11px;
-  letter-spacing: 0.18em;
-  color: var(--tb-muted);
-  white-space: nowrap;
-}
-
-.minivan-hint {
-  font-size: 9.5px;
-  letter-spacing: 0.14em;
-  color: var(--tb-muted);
-}
-
-.minivan-dot {
+.minivan-swatch {
+  flex: none;
+  display: inline-block;
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #4a4642;
-  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.6);
+  background: var(--minivan-agent);
+  box-shadow:
+    0 0 0 1.5px #121211,
+    0 0 0 2.5px rgba(255, 255, 255, 0.18);
 }
 
-.minivan-dot-live {
-  background: var(--tb-live);
-  box-shadow: 0 0 8px var(--tb-live);
-  animation: minivan-pulse 2s ease-in-out infinite;
+/* ---------- segment digits ---------- */
+
+.minivan-segments {
+  display: inline-flex;
+  align-items: center;
 }
 
-@keyframes minivan-pulse {
-  50% {
-    opacity: 0.45;
-  }
+.minivan-seg-svg {
+  display: block;
+  overflow: visible;
 }
 
-.minivan-empty {
+.minivan-seg-on {
+  fill: currentColor;
+}
+
+.minivan-seg-off {
+  fill: currentColor;
+  opacity: 0.12;
+}
+
+.minivan-teal {
+  color: var(--minivan-teal);
+  filter: drop-shadow(0 0 2px rgba(95, 224, 208, 0.55));
+}
+
+.minivan-amber {
+  color: var(--minivan-amber);
+  filter: drop-shadow(0 0 2px rgba(255, 166, 61, 0.55));
+}
+
+.minivan-teal-fill {
+  fill: var(--minivan-teal);
+}
+
+/* ---------- gauge faces (shared by the cluster and the drop-down screen) ---------- */
+
+.minivan-bezel {
+  fill: #403e3a;
+  stroke: #575450;
+  stroke-width: 0.6;
+}
+
+.minivan-bezel-shadow {
+  fill: #141312;
+}
+
+.minivan-face-disc {
+  fill: var(--minivan-face);
+}
+
+.minivan-tick,
+.minivan-tick-major,
+.minivan-tick-red {
+  stroke: var(--minivan-ink);
+  stroke-width: 1.3;
+  stroke-linecap: butt;
+}
+
+.minivan-tick-major {
+  stroke-width: 2.4;
+}
+
+.minivan-tick-red {
+  stroke: var(--minivan-red);
+  stroke-width: 2.4;
+}
+
+.minivan-red-zone {
+  fill: none;
+  stroke: var(--minivan-red);
+  stroke-width: 2.2;
+  opacity: 0.85;
+}
+
+.minivan-dial-num,
+.minivan-dial-unit,
+.minivan-dial-letter,
+.minivan-dial-label,
+.minivan-dial-small,
+.minivan-dial-low,
+.minivan-dial-value-unit,
+.minivan-lcd-unit {
+  font-family: var(--minivan-din);
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.minivan-dial-num {
+  font-size: 19px;
+  fill: var(--minivan-ink);
+}
+
+.minivan-dial-unit {
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  fill: var(--minivan-ink);
+}
+
+.minivan-dial-letter {
+  font-size: 14px;
+  fill: var(--minivan-ink);
+}
+
+.minivan-dial-label {
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  fill: var(--minivan-ink);
+}
+
+.minivan-dial-small {
+  font-size: 9px;
+  letter-spacing: 0.03em;
+  fill: var(--minivan-ink-dim);
+}
+
+.minivan-dial-low {
+  font-size: 9px;
+  fill: var(--minivan-amber);
+}
+
+.minivan-dial-dash {
+  font-size: 22px;
+  text-anchor: middle;
+  fill: var(--minivan-ink-dim);
+}
+
+.minivan-dial-value {
+  font-family: var(--tb-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-anchor: middle;
+  fill: var(--minivan-ink);
+}
+
+.minivan-dial-value-unit {
+  font-size: 9px;
+  fill: var(--minivan-ink-dim);
+}
+
+.minivan-lcd-window {
+  fill: var(--minivan-vfd-bg);
+  stroke: #000;
+  stroke-width: 1;
+}
+
+.minivan-lcd-unit {
+  font-size: 12px;
+  text-anchor: start;
+}
+
+.minivan-needle-agent {
+  fill: var(--minivan-agent);
+  filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.9));
+}
+
+.minivan-needle-light {
+  fill: #f6f1e6;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.9));
+}
+
+.minivan-hub {
+  fill: #1e1d1b;
+  stroke: #4c4a46;
+  stroke-width: 1;
+}
+
+.minivan-hub-cap {
+  fill: #33312e;
+}
+
+/* Tell-tale icons: unlit, or lit with a glow. */
+.minivan-icon-fill {
+  fill: currentColor;
+}
+
+.minivan-icon-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.minivan-icon-cut {
+  fill: var(--minivan-face);
+}
+
+.minivan-lamp-off {
+  color: #77736b;
+}
+
+.minivan-lamp-lit-amber {
+  color: var(--minivan-amber);
+  filter: drop-shadow(0 0 2px rgba(255, 166, 61, 0.8));
+}
+
+.minivan-lamp-lit-red {
+  color: #ff4a3a;
+  filter: drop-shadow(0 0 2px rgba(255, 74, 58, 0.8));
+}
+
+.minivan-lamp-lit-green {
+  color: var(--minivan-green);
+  filter: drop-shadow(0 0 2.5px rgba(94, 224, 122, 0.8));
+}
+
+/* ---------- expanded summary: the instrument cluster ---------- */
+
+.minivan-hood {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35));
+}
+
+.minivan-hood-shell {
+  stroke: rgba(255, 255, 255, 0.16);
+  stroke-width: 1;
+}
+
+.minivan-hood-lens {
+  stroke: #050505;
+  stroke-width: 1;
+}
+
+.minivan-hood-lens-lip {
+  fill: none;
+  stroke: rgba(0, 0, 0, 0.75);
+  stroke-width: 8;
+}
+
+.minivan-hood-glare {
+  fill: rgba(255, 255, 255, 0.035);
+}
+
+.minivan-speedo {
+  position: absolute;
+  left: 202px;
+  top: 62px;
+  width: 236px;
+  height: 236px;
+}
+
+.minivan-speedo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.minivan-cluster-stacked .minivan-speedo {
+  left: 220px;
+  top: 58px;
+  width: 200px;
+  height: 200px;
+}
+
+.minivan-bay {
+  position: absolute;
+  top: 90px;
+  width: 176px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.minivan-bay-left {
+  left: 24px;
+}
+
+.minivan-bay-right {
+  right: 24px;
+}
+
+.minivan-cluster-stacked .minivan-bay {
+  top: 52px;
+  width: 196px;
+  gap: 12px;
+}
+
+.minivan-cluster-stacked .minivan-bay-left {
+  left: 22px;
+}
+
+.minivan-cluster-stacked .minivan-bay-right {
+  right: 22px;
+}
+
+.minivan-pod {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 2px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--minivan-plate-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.minivan-pod-face {
+  display: block;
+  width: 152px;
+  height: 152px;
+  border-radius: 50%;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+  transition: filter 0.2s ease;
+}
+
+.minivan-pod:hover .minivan-pod-face,
+.minivan-pod:focus-visible .minivan-pod-face {
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--minivan-agent) 70%, transparent));
+}
+
+.minivan-pod:hover .minivan-bezel,
+.minivan-pod:focus-visible .minivan-bezel {
+  stroke: var(--minivan-agent);
+  stroke-width: 1.6;
+}
+
+.minivan-pod:focus-visible {
+  outline: 2px solid var(--minivan-teal);
+  outline-offset: 3px;
+}
+
+.minivan-pod-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* The swatch, name and chevron run as one line of text, so the swatch always sits against the name. */
+.minivan-pod-name {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--minivan-plate-ink);
+}
+
+.minivan-nowrap {
+  white-space: nowrap;
+}
+
+.minivan-pod-name .minivan-swatch {
+  margin-right: 7px;
+  vertical-align: 0.05em;
+}
+
+.minivan-chev {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--minivan-plate-dim);
+  transition: transform 0.15s ease;
+}
+
+.minivan-pod:hover .minivan-chev {
+  transform: translateX(2px);
+  color: var(--minivan-plate-ink);
+}
+
+.minivan-pod-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.minivan-pod-reset {
+  font-family: var(--tb-mono);
+  font-size: 10.5px;
+  color: var(--minivan-plate-dim);
+  white-space: nowrap;
+}
+
+/* Small pods (3–4 agents): the face on the outer side, the labels toward the speedometer. */
+.minivan-pod-small {
+  flex-direction: row;
+  gap: 10px;
+  padding: 0;
+}
+
+.minivan-pod-small.minivan-pod-right {
+  flex-direction: row-reverse;
+}
+
+.minivan-pod-small .minivan-pod-face {
+  flex: none;
+  width: 104px;
+  height: 104px;
+}
+
+.minivan-pod-small .minivan-pod-info {
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.minivan-pod-small.minivan-pod-right .minivan-pod-info {
+  align-items: flex-end;
+}
+
+/* Up to two lines for long names next to a small pod. */
+.minivan-pod-small .minivan-pod-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  text-align: left;
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+
+.minivan-pod-small .minivan-pod-name .minivan-swatch {
+  margin-right: 6px;
+}
+
+.minivan-pod-small.minivan-pod-right .minivan-pod-name {
+  text-align: right;
+}
+
+.minivan-pod-small .minivan-pod-sub {
+  flex-direction: column;
+  align-items: inherit;
+  gap: 4px;
+}
+
+/* PRNDL: a backlit strip; the lit gear gets a box as well as light. */
+.minivan-prndl {
+  display: inline-flex;
+  gap: 1px;
+  padding: 2px 3px;
+  border-radius: 3px;
+  background: #0a0a0a;
+  box-shadow: inset 0 1px 2px #000;
+}
+
+.minivan-gear {
+  width: 13px;
+  font-family: var(--minivan-din);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 15px;
+  text-align: center;
+  color: #8a857c;
+  border: 1px solid transparent;
+  border-radius: 2px;
+}
+
+.minivan-gear-lit {
+  color: #ff9a3c;
+  border-color: #ff9a3c;
+  text-shadow: 0 0 5px rgba(255, 154, 60, 0.9);
+  box-shadow: 0 0 4px rgba(255, 154, 60, 0.45);
+}
+
+.minivan-blankpod {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.minivan-hood-note {
   margin: 0;
   font-size: 12.5px;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--minivan-plate-ink);
+}
+
+/* The two LCDs along the bottom of the lens. */
+.minivan-lcd-row {
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  top: 332px;
+  height: 46px;
+  display: flex;
+  gap: 18px;
+}
+
+.minivan-msg,
+.minivan-odo {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 2px 4px #000,
+    0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.minivan-msg {
+  background: var(--minivan-amber-bg);
+  color: var(--minivan-amber);
+  font-family: var(--tb-mono);
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-shadow: 0 0 6px rgba(255, 166, 61, 0.45);
+}
+
+.minivan-msg-lamp {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.minivan-odo {
+  flex-grow: 1.25;
+  background: var(--minivan-vfd-bg);
+  color: var(--minivan-teal);
+}
+
+.minivan-odo-tag,
+.minivan-vfd-tag {
+  font-family: var(--minivan-din);
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--minivan-teal-dim);
+}
+
+.minivan-odo-unit,
+.minivan-vfd-unit {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font-family: var(--minivan-din);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--minivan-teal);
+  text-shadow: 0 0 6px rgba(95, 224, 208, 0.45);
+}
+
+.minivan-odo-unit small,
+.minivan-vfd-unit small {
+  font-size: 10px;
+  color: var(--minivan-teal-dim);
+  text-shadow: none;
+}
+
+.minivan-odo-trip {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-family: var(--tb-mono);
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--minivan-teal);
+}
+
+.minivan-odo-trip > span:first-child {
+  font-family: var(--minivan-din);
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--minivan-teal-dim);
+}
+
+/* ---------- compact summary: the radio head unit ---------- */
+
+.minivan-radio {
+  height: auto;
+  padding: 12px;
+}
+
+.minivan-faceplate {
+  padding: 10px 12px 12px;
+  border-radius: 12px;
+  color: var(--minivan-plate-ink);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 30%),
+    linear-gradient(180deg, #33322f, #232220);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 0 2px #1a1918,
+    0 3px 5px rgba(0, 0, 0, 0.35);
+}
+
+.minivan-radio-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding-right: 34px; /* the freshener hangs here */
+}
+
+.minivan-knob-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.minivan-knob {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#2a2927 0deg 7deg, #46443f 7deg 14deg);
+  box-shadow:
+    0 2px 3px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+.minivan-knob-cap {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #5e5c57, #2a2927 62%, #1b1a18);
+  box-shadow: inset 0 -1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.minivan-knob-label,
+.minivan-key-num {
+  font-family: var(--minivan-din);
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  color: var(--minivan-plate-dim);
+}
+
+.minivan-radio-vfd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: var(--minivan-vfd-bg);
+  box-shadow:
+    inset 0 2px 5px #000,
+    0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.minivan-presets {
+  display: grid;
+  grid-template-columns: repeat(var(--minivan-keys, 2), minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.minivan-presets-1 {
+  --minivan-keys: 1;
+}
+
+/* Three or four presets sit in two rows, so names stay readable. */
+.minivan-presets-3,
+.minivan-presets-4 {
+  --minivan-keys: 2;
+}
+
+/* Rubber keys: the radio presets, the console keys and the back key. */
+.minivan-key {
+  box-sizing: border-box;
+  min-height: 32px;
+  margin: 0;
+  border: 0;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #3d3d3f, #262628);
+  color: #e9e7e2; /* 11.4:1 on the rubber */
+  font: inherit;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -2px 2px rgba(0, 0, 0, 0.35),
+    0 2px 0 #121213,
+    0 3px 4px rgba(0, 0, 0, 0.35);
+}
+
+.minivan-key-btn {
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    box-shadow 0.1s ease,
+    transform 0.1s ease;
+}
+
+.minivan-key-btn:hover {
+  background: linear-gradient(180deg, #4a4a4d, #2e2e31);
+}
+
+.minivan-key-btn:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 1px 0 #121213;
+}
+
+.minivan-key-btn:focus-visible {
+  outline: 2px solid var(--minivan-teal);
+  outline-offset: 2px;
+}
+
+.minivan-preset {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 7px 8px 8px;
+  text-align: left;
+}
+
+.minivan-key-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.minivan-key-lcd {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 4px;
+  background: var(--minivan-vfd-bg);
+  box-shadow: inset 0 1px 3px #000;
+}
+
+.minivan-key-unit {
+  font-family: var(--minivan-din);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--minivan-teal-dim);
+  white-space: nowrap;
+}
+
+.minivan-key-low {
+  font-family: var(--minivan-din);
+  font-weight: 700;
+  font-size: 11px;
+  color: var(--minivan-amber);
+  text-shadow: 0 0 5px rgba(255, 166, 61, 0.6);
+}
+
+.minivan-key-dash {
+  font-family: var(--tb-mono);
+  font-size: 13px;
+  color: var(--minivan-teal);
+}
+
+.minivan-plate-note {
+  margin: 12px 2px 0;
+  font-size: 12.5px;
   line-height: 1.5;
-  color: var(--tb-muted);
+  color: var(--minivan-plate-ink);
+}
+
+/* ---------- details: the overhead console and the drop-down screen ---------- */
+
+.minivan-console {
+  display: flex;
+  flex-direction: column;
+}
+
+.minivan-headliner {
+  position: relative;
+  flex: none;
+  height: 108px;
+}
+
+/* The raised console housing under the headliner. */
+.minivan-headliner::before {
+  content: '';
+  position: absolute;
+  left: 44px;
+  right: 44px;
+  top: 44px;
+  bottom: 0;
+  border-radius: 18px 18px 0 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.06));
+  box-shadow:
+    0 -1px 0 rgba(0, 0, 0, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 2px 5px rgba(0, 0, 0, 0.12);
+}
+
+.minivan-grille {
+  position: absolute;
+  left: 50%;
+  top: -46px;
+  width: 98px;
+  height: 98px;
+  margin-left: -49px;
+}
+
+.minivan-grille-rim {
+  fill: #d6d2ca;
+  stroke: rgba(0, 0, 0, 0.18);
+  stroke-width: 1;
+}
+
+.minivan-grille-mesh {
+  fill: #bdb9b1;
+  stroke: rgba(0, 0, 0, 0.22);
+  stroke-width: 1;
+}
+
+.minivan-grille-dot {
+  fill: #6a665f;
+}
+
+.minivan-strip {
+  position: absolute;
+  left: 58px;
+  right: 58px;
+  top: 56px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #262628, #111112);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.minivan-back {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  font-family: var(--minivan-din);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.minivan-back span {
+  font-size: 10px;
+  letter-spacing: -0.1em;
+}
+
+.minivan-strip-vfd {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 5px;
+  background: var(--minivan-vfd-bg);
+  box-shadow: inset 0 2px 4px #000;
+}
+
+.minivan-strip-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin-right: auto;
+  font-family: var(--tb-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--minivan-teal);
+  text-shadow: 0 0 6px rgba(95, 224, 208, 0.45);
+}
+
+.minivan-plan {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 10px;
+  font-family: var(--minivan-din);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
+.minivan-strip-blanks {
+  display: flex;
+  gap: 6px;
+}
+
+.minivan-blank {
+  width: 24px;
+  height: 34px;
+  min-height: 0;
+  border-radius: 7px;
+}
+
+/* Charcoal seat cloth (the front seat backs) behind the drop-down screen. */
+.minivan-cloth {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0 8px;
+  padding: 10px 36px 12px;
+  border-radius: 34px 34px 0 0;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 7px),
+    linear-gradient(180deg, #3a3c42, #2b2c31);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.minivan-hinge {
+  position: absolute;
+  top: 0;
+  width: 46px;
+  height: 12px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(180deg, #1c1c1e, #2f2f32);
+}
+
+.minivan-hinge-l {
+  left: 22%;
+}
+
+.minivan-hinge-r {
+  right: 22%;
+}
+
+.minivan-screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  padding: 10px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #3e3e41, #29292c);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 4px 8px rgba(0, 0, 0, 0.5);
+}
+
+.minivan-panel {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  color: var(--minivan-lcd-ink);
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.05), transparent 38%),
+    var(--minivan-lcd);
+  box-shadow: inset 0 2px 6px #000;
+}
+
+.minivan-panel-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
+}
+
+.minivan-gauges {
+  display: flex;
+  gap: 10px;
+}
+
+.minivan-sgauge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 112px;
+  min-width: 0;
+}
+
+.minivan-sgauge-face {
+  display: block;
+  width: 104px;
+  height: 104px;
+}
+
+.minivan-sgauge-label {
+  max-width: 100%;
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--minivan-lcd-ink);
+}
+
+.minivan-sgauge-reset {
+  max-width: 100%;
+  font-family: var(--tb-mono);
+  font-size: 10px;
+  color: var(--minivan-lcd-dim);
+}
+
+.minivan-counter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 150px;
+  min-width: 0;
+}
+
+.minivan-counter-label {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.minivan-counter-window {
+  display: flex;
+  justify-content: flex-end;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--minivan-vfd-bg);
+  box-shadow: inset 0 1px 3px #000;
+}
+
+.minivan-counter-sub {
+  font-family: var(--tb-mono);
+  font-size: 10px;
+  color: var(--minivan-lcd-dim);
+}
+
+.minivan-panel-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 230px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--minivan-lcd-dim);
+}
+
+.minivan-panel-dash {
+  font-family: var(--tb-mono);
+  font-size: 20px;
+  color: var(--minivan-lcd-ink);
+}
+
+.minivan-panel-tag,
+.minivan-hours-peak {
+  font-family: var(--minivan-din);
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--minivan-lcd-dim);
+}
+
+.minivan-panel-quiet {
+  font-size: 11px;
+  color: var(--minivan-lcd-dim);
+}
+
+.minivan-models {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.minivan-model {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.minivan-model-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+}
+
+.minivan-model-num {
+  flex: none;
+  font-family: var(--tb-mono);
+  font-size: 10.5px;
+  color: var(--minivan-lcd-dim);
+}
+
+.minivan-model-num b {
+  font-weight: 600;
+  color: var(--minivan-lcd-ink);
+}
+
+.minivan-blocks {
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  gap: 2px;
+  height: 7px;
+}
+
+.minivan-block {
+  border-radius: 1px;
+  background: rgba(95, 224, 208, 0.13);
+}
+
+.minivan-block-on {
+  background: var(--minivan-teal);
+  box-shadow: 0 0 3px rgba(95, 224, 208, 0.6);
+}
+
+.minivan-telltales {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 0 2px;
+}
+
+.minivan-telltale {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 7px;
+  align-items: center;
+  min-width: 0;
+}
+
+.minivan-telltale-icon {
+  grid-row: 1 / span 2;
+  width: 22px;
+  height: 22px;
+}
+
+.minivan-telltale-off {
+  color: #6b7a8c; /* drawn dim, as an unlit lamp */
+}
+
+.minivan-telltale dd {
+  grid-row: 1;
+  grid-column: 2;
+  margin: 0;
+  font-family: var(--tb-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--minivan-lcd-ink);
+  text-shadow: 0 0 5px rgba(212, 226, 240, 0.35);
+}
+
+.minivan-telltale dt {
+  grid-row: 2;
+  grid-column: 2;
+  font-family: var(--minivan-din);
+  font-weight: 700;
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--minivan-lcd-dim);
+}
+
+.minivan-telltale-status {
+  font-family: var(--minivan-din);
+  font-weight: 700;
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  color: var(--minivan-green);
+}
+
+.minivan-hours {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.minivan-hour-bars {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 54px;
+}
+
+.minivan-hour {
+  flex: 1 1 0;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 1px;
+  background: rgba(95, 224, 208, 0.08);
+}
+
+.minivan-hour-fill {
+  width: 100%;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--minivan-teal) 70%, transparent);
+}
+
+.minivan-hour-now .minivan-hour-fill {
+  background: var(--minivan-teal);
+  box-shadow: 0 0 4px rgba(95, 224, 208, 0.7);
+}
+
+.minivan-hours-peak {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 9.5px;
+}
+
+.minivan-hours-peak b {
+  font-family: var(--tb-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--minivan-lcd-ink);
+}
+
+/* Compact details: 400 × 296. The strip, the back key, the first limit and the lamps. */
+.minivan-compact.minivan-console .minivan-headliner {
+  height: 58px;
+}
+
+.minivan-compact.minivan-console .minivan-headliner::before {
+  left: 0;
+  right: 0;
+  top: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.minivan-compact .minivan-strip {
+  left: 10px;
+  right: 40px;
+  top: 10px;
+  gap: 6px;
+  padding: 5px;
+}
+
+.minivan-compact .minivan-back {
+  padding: 0 10px;
+}
+
+.minivan-compact .minivan-strip-vfd {
+  padding: 0 8px;
+  gap: 6px;
+}
+
+.minivan-compact .minivan-cloth {
+  margin: 0 6px;
+  padding: 8px 12px 8px;
+  border-radius: 26px 26px 0 0;
+}
+
+.minivan-compact .minivan-hinge {
+  width: 36px;
+  height: 8px;
+}
+
+.minivan-compact .minivan-screen {
+  padding: 7px;
+  border-radius: 11px;
+}
+
+.minivan-compact .minivan-panel {
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.minivan-compact .minivan-panel-top {
+  gap: 12px;
+}
+
+.minivan-compact .minivan-sgauge {
+  width: 100px;
+}
+
+.minivan-compact .minivan-sgauge-face {
+  width: 92px;
+  height: 92px;
+}
+
+/* Compact: the 24h strip sits beside the gauge; the tell-tale row runs full width below. */
+.minivan-compact .minivan-hours {
+  align-self: end;
+  gap: 6px;
+}
+
+.minivan-compact .minivan-telltales {
+  gap: 6px;
+  padding: 0;
+}
+
+.minivan-compact .minivan-telltale {
+  column-gap: 5px;
+}
+
+.minivan-compact .minivan-telltale-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.minivan-compact .minivan-telltale dd {
+  font-size: 12px;
+}
+
+.minivan-compact .minivan-telltale dt {
+  font-size: 9px;
+}
+
+.minivan-compact .minivan-panel-note {
+  max-width: 140px;
+  font-size: 11.5px;
+}
+
+.minivan-compact .minivan-hour-bars {
+  height: 92px;
 }
 
 /* ---------- air freshener ---------- */
@@ -142,12 +1405,13 @@
   position: absolute;
   top: 0;
   right: 18px;
+  z-index: 2;
   width: 22px;
   height: 50px;
   pointer-events: none;
   transform-origin: 11px 0;
   animation: minivan-sway 5s ease-in-out infinite;
-  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.4));
 }
 
 .minivan-compact .minivan-freshener {
@@ -169,7 +1433,7 @@
 }
 
 .minivan-freshener-string {
-  stroke: #d8d0c4;
+  stroke: #5b564f;
   stroke-width: 1;
 }
 
@@ -180,762 +1444,19 @@
   stroke-linejoin: round;
 }
 
-/* ---------- expanded summary: gauge pods ---------- */
-
-.minivan-pods {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  justify-content: center;
-  gap: 14px;
-}
-
-.minivan-pod {
-  flex: 1;
-  max-width: 250px;
-  min-width: 0;
-  min-height: 32px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 12px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 16px;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.2), rgba(255, 255, 255, 0.025)), var(--minivan-panel);
-  box-shadow:
-    inset 0 2px 5px rgba(0, 0, 0, 0.55),
-    0 1px 0 rgba(255, 255, 255, 0.05);
-  transition: background-color 150ms ease, border-color 150ms ease;
-}
-
-.minivan-pod:hover,
-.minivan-pod:focus-visible {
-  border-color: color-mix(in srgb, var(--minivan-agent) 55%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--minivan-agent) 10%, transparent), rgba(255, 255, 255, 0.025)), var(--minivan-panel);
-}
-
-.minivan-pod:focus-visible,
-.minivan-preset:focus-visible,
-.minivan-rew:focus-visible {
-  outline: 2px solid var(--tb-accent);
-  outline-offset: 2px;
-}
-
-.minivan-pod-top,
-.minivan-pod-foot,
-.minivan-row-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-}
-
-.minivan-pod-foot {
-  font: 10px/1.3 var(--tb-mono);
-  letter-spacing: 0.04em;
-  color: var(--tb-muted);
-}
-
-.minivan-name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: 13.5px;
-  font-weight: 600;
-}
-
-.minivan-swatch {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: var(--minivan-agent);
-}
-
-.minivan-swatch-lg {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-}
-
-.minivan-cue {
-  flex: none;
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  padding: 3px 7px;
-  border-radius: 5px;
-  color: var(--tb-muted);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  transition: color 150ms ease, border-color 150ms ease;
-}
-
-.minivan-pod:hover .minivan-cue,
-.minivan-pod:focus-visible .minivan-cue,
-.minivan-preset:hover .minivan-cue,
-.minivan-preset:focus-visible .minivan-cue {
-  color: var(--tb-accent);
-  border-color: color-mix(in srgb, var(--tb-accent) 60%, transparent);
-}
-
-.minivan-gauge {
-  display: block;
-  width: 100%;
-  max-width: 168px;
-  flex: 1;
-  min-height: 0;
-}
-
-.minivan-pods-3 .minivan-gauge,
-.minivan-pods-4 .minivan-gauge {
-  max-width: 128px;
-}
-
-.minivan-gauge-trim {
-  fill: none;
-  stroke: var(--minivan-agent);
-  stroke-width: 3;
-}
-
-.minivan-gauge-face {
-  fill: var(--minivan-face);
-}
-
-.minivan-gauge-redline {
-  fill: none;
-  stroke: var(--minivan-red);
-  stroke-width: 7;
-}
-
-.minivan-tick-major {
-  stroke: #f3efe7;
-  stroke-width: 2;
-}
-
-.minivan-tick-minor {
-  stroke: var(--minivan-tick);
-  stroke-width: 1;
-}
-
-.minivan-gauge-num {
-  fill: #f3efe7;
-  font: 600 10px var(--tb-mono);
-  text-anchor: middle;
-}
-
-.minivan-gauge-window {
-  fill: var(--minivan-vfd-bg);
-  stroke: rgba(255, 255, 255, 0.12);
-  stroke-width: 1;
-}
-
-.minivan-gauge-pct {
-  fill: var(--tb-accent);
-  font: 700 12.5px var(--tb-mono);
-  text-anchor: middle;
-}
-
-.minivan-needle {
-  stroke: var(--minivan-needle);
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-
-.minivan-hub {
-  fill: #2b2a28;
-  stroke: #6a655e;
-  stroke-width: 1.5;
-}
-
-/* ---------- expanded summary: console (odometer + trip) ---------- */
-
-/* Expanded only (fixed 420 px height): the console sits at the bottom even with no pods above it. */
-.minivan-console {
-  margin-top: auto;
-  display: flex;
-  gap: 12px;
-  align-items: stretch;
-}
-
-.minivan-counter {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-}
-
-.minivan-counter-window {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 7px;
-  background: var(--minivan-vfd-bg);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.06);
-  white-space: nowrap;
-}
-
-.minivan-counter-window strong {
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
-.minivan-counter-unit {
-  font-size: 9.5px;
-  letter-spacing: 0.14em;
-}
-
-.minivan-counter-small {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-}
-
-.minivan-counter-small .minivan-counter-window {
-  padding: 3px 9px;
-}
-
-.minivan-counter-small .minivan-counter-window strong {
-  font-size: 15px;
-}
-
-.minivan-trip {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 8px 14px;
-}
-
-.minivan-trip > .minivan-label {
-  flex: none;
-}
-
-.minivan-trip-bars {
-  flex: 1;
-  display: flex;
-  gap: 6px;
-  height: 46px;
-}
-
-.minivan-trip-day {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-}
-
-.minivan-trip-slot {
-  flex: 1;
-  width: 100%;
-  display: flex;
-  align-items: flex-end;
-}
-
-.minivan-trip-bar {
-  width: 100%;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--tb-accent) 40%, var(--minivan-panel));
-}
-
-.minivan-trip-bar-now {
-  background: var(--tb-accent);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--tb-accent) 50%, transparent);
-}
-
-.minivan-trip-letter {
-  font: 9px/1 var(--tb-mono);
-  color: var(--tb-muted);
-}
-
-.minivan-trip-total {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-
-.minivan-trip-total strong {
-  font: 600 15px/1.3 var(--tb-mono);
-}
-
-/* ---------- compact summary: radio presets ---------- */
-
-.minivan-presets {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.minivan-preset {
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) 44px 74px 44px 10px;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 36px;
-  padding: 4px 10px 4px 6px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 9px;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.2), rgba(255, 255, 255, 0.025)), var(--minivan-panel);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
-  transition: border-color 150ms ease, background-color 150ms ease;
-}
-
-.minivan-preset:hover,
-.minivan-preset:focus-visible {
-  border-color: color-mix(in srgb, var(--minivan-agent) 55%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--minivan-agent) 10%, transparent), rgba(255, 255, 255, 0.025)), var(--minivan-panel);
-}
-
-.minivan-preset .minivan-name {
-  font-size: 13px;
-}
-
-.minivan-preset-key {
-  display: grid;
-  place-items: center;
-  height: 22px;
-  border-radius: 5px;
-  font: 700 11px/1 var(--tb-mono);
-  color: var(--tb-text);
-  background: linear-gradient(180deg, #4a4642, #353230);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 1px 2px rgba(0, 0, 0, 0.5);
-}
-
-.minivan-preset-tok {
-  font: 10.5px var(--tb-mono);
-  color: var(--tb-muted);
-  text-align: right;
-}
-
-.minivan-preset-vfd {
-  padding: 2px 0;
-  border-radius: 4px;
-  font-size: 13px;
-  font-weight: 700;
-  text-align: center;
-  background: var(--minivan-vfd-bg);
-}
-
-.minivan-cue-icon {
-  padding: 0;
-  border: 0;
-  font-size: 10px;
-}
-
-.minivan-meter-none {
-  font: 9px var(--tb-mono);
-  letter-spacing: 0.12em;
-  color: var(--tb-muted);
-  text-align: center;
-}
-
-/* ---------- meters ---------- */
-
-.minivan-meter {
-  position: relative;
-  display: block;
-  height: 8px;
-  border-radius: 3px;
-  overflow: hidden;
-  background: var(--minivan-face);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7);
-}
-
-.minivan-meter-thin {
-  height: 5px;
-}
-
-.minivan-meter-red {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 80%;
-  right: 0;
-  background: color-mix(in srgb, var(--minivan-red) 75%, transparent);
-}
-
-.minivan-meter-fill {
-  position: relative;
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: color-mix(in srgb, var(--minivan-agent), var(--tb-text) var(--minivan-tint, 0%));
-  transition: width 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-/* ---------- details: the VCR deck ---------- */
-
-.minivan-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.minivan-title h2 {
-  margin: 0;
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-
-.minivan-badge {
-  flex: none;
-  font-size: 9.5px;
-  letter-spacing: 0.14em;
-  padding: 3px 8px;
-  border-radius: 5px;
-  color: var(--tb-text);
-  border: 1px solid color-mix(in srgb, var(--minivan-agent) 60%, transparent);
-}
-
-.minivan-rew {
-  flex: none;
-  min-height: 32px;
-  padding: 0 13px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  border-radius: 7px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: var(--tb-text);
-  cursor: pointer;
-  background: linear-gradient(180deg, #4a4642, #333030);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 2px 3px rgba(0, 0, 0, 0.5);
-}
-
-.minivan-rew:hover {
-  border-color: color-mix(in srgb, var(--tb-accent) 60%, transparent);
-}
-
-.minivan-rew:active {
-  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.6);
-}
-
-.minivan-rew-glyph {
-  color: var(--tb-accent);
-  letter-spacing: -0.12em;
-  transition: transform 200ms ease;
-}
-
-.minivan-rew:hover .minivan-rew-glyph {
-  transform: translateX(-3px);
-}
-
-.minivan-deck {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 8px 12px;
-}
-
-.minivan-tape {
-  display: block;
-  flex: none;
-  width: 180px;
-  height: 72px;
-}
-
-.minivan-compact .minivan-tape {
-  width: 130px;
-  height: 52px;
-}
-
-.minivan-tape-shell {
-  fill: #1a1918;
-  stroke: rgba(255, 255, 255, 0.1);
-}
-
-.minivan-tape-window {
-  fill: #0e0d0c;
-  stroke: rgba(255, 255, 255, 0.14);
-}
-
-.minivan-tape-pack {
-  fill: #3b2f27;
-}
-
-.minivan-tape-ribbon {
-  stroke: #3b2f27;
-  stroke-width: 2;
-}
-
-.minivan-reel-hub {
-  fill: #d8d0c4;
-}
-
-.minivan-reel-spoke {
-  stroke: #6a655e;
-  stroke-width: 2;
-}
-
-.minivan-reel-axle {
-  fill: #2b2a28;
-}
-
-.minivan-reel {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.minivan-reel-spin {
-  animation: minivan-spin 6s linear infinite;
-}
-
-@keyframes minivan-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.minivan-tape-label {
-  fill: var(--tb-muted);
-  font: 600 6.5px var(--tb-mono);
-  letter-spacing: 0.2em;
-  text-anchor: middle;
-}
-
-.minivan-deck-readout {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.minivan-transport {
-  font: 700 11px var(--tb-mono);
-  letter-spacing: 0.16em;
-  color: var(--tb-muted);
-  white-space: nowrap;
-}
-
-.minivan-transport-play {
-  color: var(--tb-live);
-}
-
-.minivan-compact .minivan-deck {
-  gap: 12px;
-  padding: 6px 10px;
-}
-
-.minivan-compact .minivan-counter-window {
-  padding: 4px 10px;
-}
-
-.minivan-compact .minivan-counter-window strong {
-  font-size: 18px;
-}
-
-.minivan-limits {
-  display: flex;
-  gap: 20px;
-}
-
-.minivan-limit {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.minivan-limit .minivan-row-top {
-  font-size: 10px;
-  letter-spacing: 0.06em;
-}
-
-.minivan-limit-pct {
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.minivan-reset {
-  font: 10px var(--tb-mono);
-  color: var(--tb-muted);
-  min-height: 13px;
-}
-
-.minivan-detail-body {
-  display: flex;
-  gap: 18px;
-  min-height: 0;
-}
-
-.minivan-models {
-  flex: 1.4;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.minivan-model {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.minivan-model .minivan-row-top {
-  font-size: 13px;
-}
-
-.minivan-compact .minivan-model .minivan-row-top {
-  font-size: 12px;
-}
-
-.minivan-model-name {
-  font-weight: 500;
-}
-
-.minivan-model .minivan-mono {
-  flex: none;
-  font-size: 10.5px;
-}
-
-.minivan-model-share {
-  color: var(--tb-text);
-}
-
-.minivan-track {
-  display: block;
-  height: 4px;
-  border-radius: 2px;
-  overflow: hidden;
-  background: var(--minivan-face);
-}
-
-.minivan-fill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: color-mix(in srgb, var(--minivan-agent), var(--tb-text) var(--minivan-tint, 0%));
-  transition: width 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-/* Warning-light tiles. */
-.minivan-lights {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-  align-content: start;
-}
-
-.minivan-light {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 2px;
-  padding: 7px 10px;
-  border-radius: 9px;
-  background: var(--minivan-face);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
-}
-
-.minivan-light dd {
-  margin: 0;
-  font: 700 17px/1.2 var(--tb-mono);
-  color: var(--tb-text);
-}
-
-.minivan-light dt {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font: 9px/1.2 var(--tb-mono);
-  letter-spacing: 0.12em;
-  color: var(--tb-muted);
-}
-
-.minivan-lamp {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--minivan-agent);
-  box-shadow: 0 0 5px var(--minivan-agent);
-}
-
-.minivan-day {
-  margin-top: auto;
-  display: flex;
-  align-items: flex-end;
-  gap: 14px;
-}
-
-.minivan-day > .minivan-label {
-  flex: none;
-  width: 60px;
-}
-
-.minivan-bars {
-  flex: 1;
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 30px;
-}
-
-.minivan-bar {
-  flex: 1;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--minivan-agent) 40%, var(--tb-surface));
-}
-
-.minivan-bar-now {
-  background: var(--minivan-agent);
-}
-
-.minivan-deck-foot {
-  margin-top: auto;
-  display: flex;
-  justify-content: space-between;
-  font: 10px var(--tb-mono);
-  letter-spacing: 0.1em;
-  color: var(--tb-muted);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .minivan-dot-live,
-  .minivan-freshener,
-  .minivan-reel-spin {
+  .minivan-freshener {
     animation: none;
   }
 
-  .minivan-meter-fill,
-  .minivan-fill,
-  .minivan-pod,
-  .minivan-preset,
-  .minivan-cue,
-  .minivan-rew-glyph {
+  .minivan-pod-face,
+  .minivan-chev,
+  .minivan-key-btn {
     transition: none;
   }
 
-  .minivan-rew:hover .minivan-rew-glyph {
+  .minivan-pod:hover .minivan-chev,
+  .minivan-key-btn:active {
     transform: none;
   }
 }

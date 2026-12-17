@@ -1,403 +1,825 @@
+import { useId } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import type { AgentUsage, DayTotal, LimitWindow, SkinProps, UsageCounter } from '@token-booth/skin-api';
+import type { AgentUsage, LimitWindow, SkinProps, UsageCounter, UsageSnapshot } from '@token-booth/skin-api';
 import { formatCacheHit, formatCounter, formatModel, formatReset, formatTokens } from '@token-booth/skin-api';
 import './style.css';
 
 const AGENT_SLOTS: Record<string, number> = { 'claude-code': 0, codex: 1, 'grok-build': 2, cursor: 2, copilot: 3 };
-const DAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+/** Percent used at which a fuel gauge's low-fuel lamp lights. */
+const LOW_FUEL = 80;
 
 export default function Minivan(props: SkinProps) {
-  const { snapshot, view, agentId } = props;
+  const { snapshot, view, agentId, mode } = props;
   if (view === 'details') {
     const agent = snapshot?.agents.find((a) => a.id === agentId);
-    if (agent) return <Details {...props} agent={agent} />;
+    if (agent) return <Console {...props} agent={agent} />;
   }
-  return <Summary {...props} />;
+  return mode === 'compact' ? <Radio {...props} /> : <Cluster {...props} />;
 }
 
-/* ---------- summary (front): the dashboard ---------- */
+/* ---------- expanded summary: one instrument cluster under one hood ---------- */
 
-function Summary({ snapshot, mode, preferences, actions }: SkinProps) {
+function Cluster({ snapshot, preferences, actions }: SkinProps) {
   const agents = (snapshot?.agents ?? []).slice(0, 4);
-  const live = agents.some((a) => a.activity === 'active');
-  const compact = mode === 'compact';
+  const stacked = agents.length > 2;
+  const left = stacked ? agents.slice(0, 2) : agents.slice(0, 1);
+  const right = stacked ? agents.slice(2) : agents.slice(1);
+  const hourly = snapshot?.totals.hourly ?? [];
+  const thisHour = hourly[hourly.length - 1] ?? 0;
 
   return (
-    <Card mode={mode}>
+    <div className={`minivan-card minivan-expanded minivan-cluster ${stacked ? 'minivan-cluster-stacked' : ''}`}>
+      <Hood stacked={stacked} />
       <Freshener />
-      <header className="minivan-header">
-        <LiveLamp live={live} />
-        {compact ? (
-          snapshot && <Counter label="TODAY" value={formatTokens(snapshot.totals.today.total)} unit="TOK" small />
-        ) : (
-          <span className="minivan-hint">{agents.length > 0 ? 'PRESS ▶ ON A GAUGE FOR DETAILS' : ''}</span>
-        )}
-      </header>
-
-      {!snapshot && <p className="minivan-empty">Scanning for agents…</p>}
-      {snapshot && agents.length === 0 && (
-        <p className="minivan-empty">No agent usage found yet. Use Claude Code or Codex once, and it shows up here.</p>
-      )}
-
-      {agents.length > 0 && compact && (
-        <div className="minivan-presets">
-          {agents.map((agent, i) => (
-            <PresetRow key={agent.id} agent={agent} preset={i + 1} onOpen={actions.openDetails} />
-          ))}
-        </div>
-      )}
-
-      {agents.length > 0 && !compact && (
-        <div className={`minivan-pods minivan-pods-${agents.length}`}>
-          {agents.map((agent) => (
-            <GaugePod key={agent.id} agent={agent} showReset={preferences.showResetTimes} onOpen={actions.openDetails} />
-          ))}
-        </div>
-      )}
-
-      {snapshot && !compact && (
-        <footer className="minivan-console">
-          <Counter label="ODOMETER · TODAY" value={formatTokens(snapshot.totals.today.total)} unit="TOKENS" />
-          <Trip days={snapshot.totals.daily} total={snapshot.totals.last7Days.total} />
-        </footer>
-      )}
-    </Card>
-  );
-}
-
-function GaugePod({ agent, showReset, onOpen }: { agent: AgentUsage; showReset: boolean; onOpen(id: string): void }) {
-  const limit = agent.limits[0];
-  const reset = limit && showReset ? formatReset(limit)?.replace('resets in ', '') : undefined;
-  return (
-    <button type="button" className="minivan-pod" style={agentStyle(agent)} onClick={() => onOpen(agent.id)} aria-label={`${limitLabel(agent)}, ${formatTokens(agent.today.total)} tokens today. Show details`}>
-      <span className="minivan-pod-top">
-        <span className="minivan-name">
-          <span className="minivan-swatch" />
-          {agent.name}
-        </span>
-        <span className="minivan-cue">▶ PLAY</span>
-      </span>
-      <Gauge agent={agent} />
-      <span className="minivan-pod-foot">
-        <span>{formatTokens(agent.today.total)} tok today</span>
-        <span>{limit ? [limit.label, reset].filter(Boolean).join(' · ') : counterText(agent, showReset) ?? 'no limit reported'}</span>
-      </span>
-    </button>
-  );
-}
-
-/** An analog gauge: 0–100 over a 270° sweep, redline above 80, the % in a VFD window on the face. */
-function Gauge({ agent }: { agent: AgentUsage }) {
-  const limit = agent.limits[0];
-  const pct = limit ? Math.min(100, Math.max(0, limit.percentUsed)) : 0;
-  const ticks = Array.from({ length: 21 }, (_, i) => i * 5);
-  return (
-    <svg className="minivan-gauge" viewBox="0 0 140 140" role="img" aria-label={limitLabel(agent)}>
-      <circle cx="70" cy="70" r="67" className="minivan-gauge-trim" />
-      <circle cx="70" cy="70" r="63" className="minivan-gauge-face" />
-      <path d={arc(80, 100, 55)} className="minivan-gauge-redline" />
-      {ticks.map((v) => {
-        const major = v % 10 === 0;
-        const [x1, y1] = polar(v, 61);
-        const [x2, y2] = polar(v, major ? 51 : 56);
-        return <line key={v} x1={x1} y1={y1} x2={x2} y2={y2} className={major ? 'minivan-tick-major' : 'minivan-tick-minor'} />;
-      })}
-      {[0, 20, 40, 60, 80, 100].map((v) => {
-        const [x, y] = polar(v, 40);
-        return (
-          <text key={v} x={x} y={y + 3.5} className="minivan-gauge-num">
-            {v}
-          </text>
-        );
-      })}
-      <rect x="51" y="101" width="38" height="20" rx="4" className="minivan-gauge-window" />
-      <text x="70" y="115.5" className="minivan-gauge-pct">
-        {limit ? `${limit.percentUsed}%` : '—'}
-      </text>
-      <g transform={`rotate(${angle(pct)} 70 70)`}>
-        <line x1="70" y1="80" x2="70" y2="40" className="minivan-needle" />
-      </g>
-      <circle cx="70" cy="70" r="6.5" className="minivan-hub" />
-    </svg>
-  );
-}
-
-function PresetRow({ agent, preset, onOpen }: { agent: AgentUsage; preset: number; onOpen(id: string): void }) {
-  const limit = agent.limits[0];
-  return (
-    <button type="button" className="minivan-preset" style={agentStyle(agent)} onClick={() => onOpen(agent.id)} aria-label={`${limitLabel(agent)}, ${formatTokens(agent.today.total)} tokens today. Show details`}>
-      <span className="minivan-preset-key">{preset}</span>
-      <span className="minivan-name">
-        <span className="minivan-swatch" />
-        <span className="minivan-ellipsis">{agent.name}</span>
-      </span>
-      <span className="minivan-preset-tok">{formatTokens(agent.today.total)}</span>
-      {limit ? <Meter pct={limit.percentUsed} thin /> : <span className="minivan-meter-none">{presetCounter(agent) ?? 'NO LIMIT'}</span>}
-      <span className="minivan-vfd minivan-preset-vfd">{limit ? `${limit.percentUsed}%` : '—'}</span>
-      <span className="minivan-cue minivan-cue-icon" aria-hidden="true">
-        ▶
-      </span>
-    </button>
-  );
-}
-
-function Trip({ days, total }: { days: DayTotal[]; total: number }) {
-  const max = Math.max(1, ...days.map((d) => d.total));
-  return (
-    <div className="minivan-trip minivan-panel">
-      <span className="minivan-label">
-        TRIP
-        <br />7 DAYS
-      </span>
-      <div className="minivan-trip-bars" role="img" aria-label={`Tokens per day, last 7 days: ${days.map((d) => formatTokens(d.total)).join(', ')}`}>
-        {days.map((d, i) => (
-          <span key={d.date} className="minivan-trip-day">
-            <span className="minivan-trip-slot">
-              <span className={`minivan-trip-bar ${i === days.length - 1 ? 'minivan-trip-bar-now' : ''}`} style={{ height: `${Math.max(6, (d.total / max) * 100)}%` }} />
-            </span>
-            <span className="minivan-trip-letter" aria-hidden="true">
-              {dayLetter(d.date)}
-            </span>
-          </span>
+      <Speedometer value={thisHour} max={niceMax(Math.max(thisHour, ...hourly))} />
+      <div className="minivan-bay minivan-bay-left">
+        {left.map((agent) => (
+          <FuelPod key={agent.id} agent={agent} side="left" small={stacked} showReset={preferences.showResetTimes} onOpen={actions.openDetails} />
         ))}
+        {agents.length === 0 && <BlankPod note={snapshot ? 'No agent usage found yet.' : 'Scanning for agents…'} />}
       </div>
-      <span className="minivan-trip-total">
-        <span className="minivan-label">TOTAL</span>
-        <strong>{formatTokens(total)}</strong>
-      </span>
+      <div className="minivan-bay minivan-bay-right">
+        {right.map((agent) => (
+          <FuelPod key={agent.id} agent={agent} side="right" small={stacked} showReset={preferences.showResetTimes} onOpen={actions.openDetails} />
+        ))}
+        {agents.length === 0 && <BlankPod note={snapshot ? 'Use Claude Code or Codex once, and it shows up here.' : ''} />}
+        {agents.length === 1 && <BlankPod note="" />}
+      </div>
+      <div className="minivan-lcd-row">
+        <MessageCenter snapshot={snapshot} agents={agents} />
+        <Odometer snapshot={snapshot} />
+      </div>
     </div>
   );
 }
 
-/* ---------- details (back): the VCR deck ---------- */
-
-function Details({ mode, preferences, actions, agent }: SkinProps & { agent: AgentUsage }) {
-  const compact = mode === 'compact';
-  const models = agent.modelsToday.slice(0, compact ? 2 : 3);
-  const modelTotal = agent.modelsToday.reduce((n, m) => n + m.total, 0);
-  const limits = agent.limits.slice(0, compact ? 1 : 2);
-  const counters = limits.length ? [] : (agent.counters ?? []).slice(0, compact ? 1 : 2);
-  const playing = agent.activity === 'active';
-
+/** The charcoal hood with its three scallops, the black lens inside it and a faint diagonal glare. */
+function Hood({ stacked }: { stacked: boolean }) {
+  const id = `minivan-hood-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const side = stacked ? 30 : 62;
+  const top = stacked ? 16 : 20;
+  const lens = hoodPath(side, top, 11);
   return (
-    <Card mode={mode} style={agentStyle(agent)}>
-      <Freshener />
-      <header className="minivan-header minivan-deck-header">
-        <span className="minivan-title">
-          <span className="minivan-swatch minivan-swatch-lg" />
-          {compact ? <span className="minivan-eyebrow">{agent.name.toUpperCase()}</span> : <h2>{agent.name}</h2>}
-          {agent.plan && <span className="minivan-badge">{agent.plan.toUpperCase()}{compact ? '' : ' PLAN'}</span>}
-        </span>
-        <button type="button" className="minivan-rew" onClick={actions.back} aria-label="Flip card back to all agents">
-          <span className="minivan-rew-glyph" aria-hidden="true">
-            ◀◀
-          </span>
-          {compact ? 'ALL' : 'ALL AGENTS'}
-        </button>
-      </header>
-
-      <div className="minivan-deck minivan-panel">
-        <TapeWindow agent={agent} playing={playing} compact={compact} />
-        <div className="minivan-deck-readout">
-          <span className={`minivan-transport ${playing ? 'minivan-transport-play' : ''}`}>{playing ? '▶ PLAY' : '■ STOP'}</span>
-          <Counter label="COUNTER · TODAY" value={formatTokens(agent.today.total)} unit="TOK" />
-        </div>
-      </div>
-
-      <div className="minivan-limits">
-        {limits.length === 0 && counters.length === 0 && (
-          <p className="minivan-empty">
-            <span className="minivan-vfd">—</span> No plan limits reported by {agent.name}.
-          </p>
-        )}
-        {limits.map((limit, i) => (
-          <LimitMeter key={limit.label} limit={limit} tint={i} showReset={preferences.showResetTimes} />
-        ))}
-        {counters.map((counter) => (
-          <CounterReadout key={counter.label} counter={counter} showReset={preferences.showResetTimes} />
-        ))}
-      </div>
-
-      <div className="minivan-detail-body">
-        <div className="minivan-models">
-          {!compact && <span className="minivan-label">MODELS · TOKEN SHARE</span>}
-          {models.length === 0 && <p className="minivan-empty">No usage yet today.</p>}
-          {models.map((m, i) => {
-            const share = modelTotal ? Math.round((m.total / modelTotal) * 100) : 0;
-            return (
-              <div key={m.model} className="minivan-model" style={{ '--minivan-tint': `${i * 30}%` } as CSSProperties}>
-                <span className="minivan-row-top">
-                  <span className="minivan-model-name minivan-ellipsis">{formatModel(m.model)}</span>
-                  <span className="minivan-mono minivan-muted">
-                    {compact ? '' : `${formatTokens(m.total)} · `}
-                    <span className="minivan-model-share">{share}%</span>
-                  </span>
-                </span>
-                <span className="minivan-track">
-                  <span className="minivan-fill" style={{ width: `${share}%` }} />
-                </span>
-              </div>
-            );
-          })}
-        </div>
-        {!compact && (
-          <dl className="minivan-lights">
-            <Light value={String(agent.sessionsToday)} label="SESSIONS" />
-            <Light value={agent.toolCallsToday.toLocaleString()} label="TOOL CALLS" />
-            <Light value={formatCacheHit(agent)} label="CACHE HIT" />
-            <Light value={formatTokens(agent.today.output)} label="OUTPUT TOK" />
-          </dl>
-        )}
-      </div>
-
-      {compact ? (
-        <footer className="minivan-deck-foot">
-          <span>
-            {agent.sessionsToday} SESSION{agent.sessionsToday === 1 ? '' : 'S'}
-          </span>
-          <span>{agent.toolCallsToday.toLocaleString()} TOOL CALLS</span>
-          <span>{formatCacheHit(agent)} CACHE HIT</span>
-        </footer>
-      ) : (
-        <footer className="minivan-day">
-          <span className="minivan-label">
-            LAST
-            <br />
-            24 HRS
-          </span>
-          <Bars values={agent.hourly} highlightLast={2} label="Tokens per hour, last 24 hours" />
-        </footer>
-      )}
-    </Card>
+    <svg className="minivan-hood" viewBox="0 0 640 420" aria-hidden="true">
+      <defs>
+        <linearGradient id={`${id}-shell`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#45433f" />
+          <stop offset="0.35" stopColor="#2c2b28" />
+          <stop offset="1" stopColor="#201f1d" />
+        </linearGradient>
+        <radialGradient id={`${id}-lens`} cx="0.5" cy="0.45" r="0.7">
+          <stop offset="0" stopColor="#1a1a19" />
+          <stop offset="1" stopColor="#0a0a0a" />
+        </radialGradient>
+        <clipPath id={`${id}-clip`}>
+          <path d={lens} />
+        </clipPath>
+      </defs>
+      <path d={hoodPath(side, top, 0)} fill={`url(#${id}-shell)`} className="minivan-hood-shell" />
+      <path d={lens} fill={`url(#${id}-lens)`} className="minivan-hood-lens" />
+      <g clipPath={`url(#${id}-clip)`}>
+        <path d={lens} className="minivan-hood-lens-lip" />
+        <path d="M 236 0 L 330 0 L 150 420 L 56 420 Z" className="minivan-hood-glare" />
+        <path d="M 352 0 L 374 0 L 194 420 L 172 420 Z" className="minivan-hood-glare" />
+      </g>
+    </svg>
   );
 }
 
-/** A smoked tape window with two reels. The take-up reel holds more tape as the first limit fills. */
-function TapeWindow({ agent, playing, compact }: { agent: AgentUsage; playing: boolean; compact: boolean }) {
-  const used = agent.limits[0] ? Math.min(100, Math.max(0, agent.limits[0].percentUsed)) / 100 : 0.5;
-  const left = 13 + (1 - used) * 10;
-  const right = 13 + used * 10;
+function hoodPath(side: number, top: number, d: number): string {
+  const L = 12 + d;
+  const R = 628 - d;
+  const B = 408 - d;
+  const r = 24 - d;
+  const s = side + d;
+  const c = top + d;
+  return [
+    `M ${L} ${B - r}`,
+    `L ${L} ${s + 64}`,
+    `C ${L} ${s + 18} ${L + 46} ${s} 112 ${s}`,
+    `C 168 ${s} 194 ${s + 12} 208 ${s + 30}`,
+    `C 236 ${c + 12} 272 ${c} 320 ${c}`,
+    `C 368 ${c} 404 ${c + 12} 432 ${s + 30}`,
+    `C 446 ${s + 12} 472 ${s} 528 ${s}`,
+    `C ${R - 46} ${s} ${R} ${s + 18} ${R} ${s + 64}`,
+    `L ${R} ${B - r}`,
+    `Q ${R} ${B} ${R - r} ${B}`,
+    `L ${L + r} ${B}`,
+    `Q ${L} ${B} ${L} ${B - r}`,
+    'Z',
+  ].join(' ');
+}
+
+/** Centre pod: tokens this hour across every agent, on a round-number scale above the 24-hour peak. */
+function Speedometer({ value, max }: { value: number; max: number }) {
+  const sweep = (v: number) => -125 + (Math.min(max, Math.max(0, v)) / max) * 250;
+  const ticks = Array.from({ length: 21 }, (_, i) => i);
+  const { digits, unit } = splitUnit(formatTokens(value));
   return (
-    <svg className="minivan-tape" viewBox="0 0 180 72" aria-hidden="true">
-      <rect x="1" y="1" width="178" height="70" rx="8" className="minivan-tape-shell" />
-      <rect x="22" y="8" width="136" height="56" rx="6" className="minivan-tape-window" />
-      <circle cx="56" cy="36" r={left} className="minivan-tape-pack" />
-      <circle cx="124" cy="36" r={right} className="minivan-tape-pack" />
-      <line x1={56} y1={36 + left} x2={124} y2={36 + right} className="minivan-tape-ribbon" />
-      <Reel cx={56} spin={playing} />
-      <Reel cx={124} spin={playing} />
-      {!compact && (
-        <text x="90" y="68" className="minivan-tape-label">
-          BE KIND · REWIND
+    <div className="minivan-speedo" role="img" aria-label={`Tokens this hour, all agents: ${formatTokens(value)}, on a scale to ${formatTokens(max)}`}>
+      <svg viewBox="0 0 240 240" aria-hidden="true">
+        <circle cx="120" cy="120" r="119" className="minivan-bezel" />
+        <circle cx="120" cy="120" r="115" className="minivan-bezel-shadow" />
+        <circle cx="120" cy="120" r="111" className="minivan-face-disc" />
+        {ticks.map((i) => {
+          const a = -125 + i * 12.5;
+          const len = i % 4 === 0 ? 12 : i % 2 === 0 ? 8 : 5;
+          const [x1, y1] = polar(120, a, 106);
+          const [x2, y2] = polar(120, a, 106 - len);
+          return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className={i % 4 === 0 ? 'minivan-tick-major' : 'minivan-tick'} />;
+        })}
+        {[0, 1, 2, 3, 4, 5].map((i) => {
+          const [x, y] = polar(120, -125 + i * 50, 78);
+          return (
+            <text key={i} x={x} y={y + 6} className="minivan-dial-num">
+              {formatTokens((max / 5) * i)}
+            </text>
+          );
+        })}
+        <text x="120" y="86" className="minivan-dial-unit">
+          TOK/H
         </text>
+        <rect x="80" y="150" width="80" height="28" rx="3" className="minivan-lcd-window" />
+        <SegGlyphs text={digits} cells={4} x={86} y={155} height={18} className="minivan-teal" />
+        <text x="152" y="174" className="minivan-lcd-unit minivan-teal-fill">
+          {unit}
+        </text>
+        <g transform={`rotate(${sweep(value)} 120 120)`} className="minivan-needle-group">
+          <path d="M 117.5 136 L 119.2 26 L 120.8 26 L 122.5 136 Z" className="minivan-needle-light" />
+        </g>
+        <circle cx="120" cy="120" r="11" className="minivan-hub" />
+        <circle cx="120" cy="120" r="4" className="minivan-hub-cap" />
+      </svg>
+    </div>
+  );
+}
+
+/** An unlit pod for the empty states, with the message printed under it. */
+function BlankPod({ note }: { note: string }) {
+  return (
+    <div className="minivan-blankpod">
+      <svg className="minivan-pod-face" viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="59" className="minivan-bezel" />
+        <circle cx="60" cy="60" r="56" className="minivan-bezel-shadow" />
+        <circle cx="60" cy="60" r="53" className="minivan-face-disc" />
+        <Quiet lines={[]} />
+      </svg>
+      {note && <p className="minivan-hood-note">{note}</p>}
+    </div>
+  );
+}
+
+function FuelPod({ agent, side, small, showReset, onOpen }: { agent: AgentUsage; side: 'left' | 'right'; small: boolean; showReset: boolean; onOpen(id: string): void }) {
+  const limit = agent.limits[0];
+  const reset = limit && showReset && agent.status === 'connected' ? shortReset(limit) : undefined;
+  return (
+    <button type="button" className={`minivan-pod minivan-pod-${side} ${small ? 'minivan-pod-small' : ''}`} style={agentStyle(agent)} onClick={() => onOpen(agent.id)} aria-label={podLabel(agent, showReset)}>
+      <PodFace agent={agent} showReset={showReset} />
+      <span className="minivan-pod-info" aria-hidden="true">
+        <PodName name={agent.name} />
+        <span className="minivan-pod-sub">
+          <Prndl active={agent.activity === 'active'} />
+          {reset && <span className="minivan-pod-reset">{reset}</span>}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/** The swatch is glued to the first word and the chevron to the last, so neither is left alone when the name wraps. */
+function PodName({ name }: { name: string }) {
+  const words = name.split(' ');
+  const first = words.shift() ?? '';
+  const last = words.pop();
+  const swatch = <span className="minivan-swatch" />;
+  const chev = <span className="minivan-chev">›</span>;
+  return (
+    <span className="minivan-pod-name">
+      <span className="minivan-nowrap">
+        {swatch}
+        {first}
+        {last === undefined && chev}
+      </span>
+      {words.length > 0 && ` ${words.join(' ')}`}
+      {last !== undefined && (
+        <>
+          {' '}
+          <span className="minivan-nowrap">
+            {last}
+            {chev}
+          </span>
+        </>
+      )}
+    </span>
+  );
+}
+
+/** One black round face. Fuel (E–F) for a limit; a counter LCD, or a quiet "—", for everything else. */
+function PodFace({ agent, showReset }: { agent: AgentUsage; showReset: boolean }) {
+  const limit = agent.limits[0];
+  const counter = limit ? undefined : agent.counters?.[0];
+  const offline = agent.status !== 'connected';
+  return (
+    <svg className="minivan-pod-face" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="59" className="minivan-bezel" />
+      <circle cx="60" cy="60" r="56" className="minivan-bezel-shadow" />
+      <circle cx="60" cy="60" r="53" className="minivan-face-disc" />
+      {offline ? (
+        <Quiet lines={wrap(agent.note ?? agent.status.replace('-', ' '), 16, 2)} />
+      ) : limit ? (
+        <FuelDial limit={limit} />
+      ) : counter ? (
+        <CounterDial counter={counter} showReset={showReset} />
+      ) : (
+        <Quiet lines={['NO LIMIT']} />
       )}
     </svg>
   );
 }
 
-function Reel({ cx, spin }: { cx: number; spin: boolean }) {
+function FuelDial({ limit }: { limit: LimitWindow }) {
+  const used = clampPct(limit.percentUsed);
+  const level = 100 - used;
+  const low = used >= LOW_FUEL;
+  const at = (v: number) => -90 + v * 1.8;
   return (
-    <g className={`minivan-reel ${spin ? 'minivan-reel-spin' : ''}`}>
-      <circle cx={cx} cy="36" r="10" className="minivan-reel-hub" />
-      {[0, 60, 120, 180, 240, 300].map((deg) => (
-        <line key={deg} x1={cx} y1="36" x2={cx} y2="27" transform={`rotate(${deg} ${cx} 36)`} className="minivan-reel-spoke" />
-      ))}
-      <circle cx={cx} cy="36" r="3" className="minivan-reel-axle" />
+    <g>
+      <path d={arcPath(60, at(0), at(20), 47)} className="minivan-red-zone" />
+      {[0, 12.5, 25, 37.5, 50, 62.5, 75, 87.5, 100].map((v) => {
+        const major = v % 50 === 0;
+        const [x1, y1] = polar(60, at(v), 49);
+        const [x2, y2] = polar(60, at(v), major ? 40 : 44);
+        return <line key={v} x1={x1} y1={y1} x2={x2} y2={y2} className={v <= 20 ? 'minivan-tick-red' : major ? 'minivan-tick-major' : 'minivan-tick'} />;
+      })}
+      <text x="17" y="74" className="minivan-dial-letter">
+        E
+      </text>
+      <text x="103" y="74" className="minivan-dial-letter">
+        F
+      </text>
+      <text x="40" y="88" className="minivan-dial-label">
+        {shortLabel(limit.label)}
+      </text>
+      <PumpLamp x={74} y={79} lit={low} />
+      {low && (
+        <text x="96" y="88" className="minivan-dial-low">
+          LOW
+        </text>
+      )}
+      <text x="60" y="105" className="minivan-dial-value">
+        {level}%<tspan className="minivan-dial-value-unit"> LEFT</tspan>
+      </text>
+      <g transform={`rotate(${at(level)} 60 60)`}>
+        <path d="M 58.4 66 L 59.4 16 L 60.6 16 L 61.6 66 Z" className="minivan-needle-agent" />
+      </g>
+      <circle cx="60" cy="60" r="7" className="minivan-hub" />
     </g>
   );
 }
 
-function LimitMeter({ limit, tint, showReset }: { limit: LimitWindow; tint: number; showReset: boolean }) {
-  const reset = showReset ? formatReset(limit) : undefined;
+/** A counter has no allowance, so it gets a number in a small LCD, never a needle or a level. */
+function CounterDial({ counter, showReset }: { counter: UsageCounter; showReset: boolean }) {
+  const reset = showReset ? formatReset(counter)?.replace('resets in ', '') : undefined;
   return (
-    <div className="minivan-limit" style={{ '--minivan-tint': `${tint * 30}%` } as CSSProperties}>
-      <span className="minivan-row-top minivan-mono minivan-muted">
-        <span>{limit.label.toUpperCase()}</span>
-        <span className="minivan-vfd minivan-limit-pct">{limit.percentUsed}%</span>
-      </span>
-      <Meter pct={limit.percentUsed} />
-      <span className="minivan-reset">{reset ?? ''}</span>
-    </div>
+    <g>
+      <text x="60" y="38" className="minivan-dial-label">
+        {truncate(counter.label.toUpperCase(), 14)}
+      </text>
+      <rect x="24" y="46" width="72" height="28" rx="3" className="minivan-lcd-window" />
+      <SegGlyphs text={segText(formatCounter(counter))} cells={5} x={29} y={51} height={18} className="minivan-teal" />
+      {counter.scope && (
+        <text x="60" y="88" className="minivan-dial-small">
+          {truncate(counter.scope.toUpperCase(), 16)}
+        </text>
+      )}
+      {reset && (
+        <text x="60" y="100" className="minivan-dial-small">
+          {reset.toUpperCase()}
+        </text>
+      )}
+    </g>
   );
 }
 
-/** A total with no allowance: a VFD number, never a meter. */
-function CounterReadout({ counter, showReset }: { counter: UsageCounter; showReset: boolean }) {
-  const reset = showReset ? formatReset(counter) : undefined;
+function Quiet({ lines }: { lines: string[] }) {
   return (
-    <div className="minivan-limit">
-      <span className="minivan-row-top minivan-mono minivan-muted">
-        <span>{counter.label.toUpperCase()}</span>
-        <span className="minivan-vfd minivan-limit-pct">{formatCounter(counter)}</span>
-      </span>
-      <span className="minivan-reset">{[counter.scope, reset].filter(Boolean).join(' · ')}</span>
-    </div>
+    <g>
+      <text x="60" y="62" className="minivan-dial-dash">
+        —
+      </text>
+      {lines.map((line, i) => (
+        <text key={i} x="60" y={80 + i * 11} className="minivan-dial-small">
+          {line.toUpperCase()}
+        </text>
+      ))}
+    </g>
   );
 }
 
-/** A bar with a redline zone above 80%. */
-function Meter({ pct, thin }: { pct: number; thin?: boolean }) {
+/** A generic fuel-pump tell-tale. Lit amber when the tank is low; the word LOW sits beside it. */
+function PumpLamp({ x, y, lit }: { x: number; y: number; lit: boolean }) {
   return (
-    <span className={`minivan-meter ${thin ? 'minivan-meter-thin' : ''}`}>
-      <span className="minivan-meter-red" />
-      <span className="minivan-meter-fill" style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
+    <g transform={`translate(${x} ${y})`} className={lit ? 'minivan-lamp-lit-amber' : 'minivan-lamp-off'}>
+      <rect x="0" y="0" width="7" height="11" rx="1" className="minivan-icon-fill" />
+      <rect x="1.4" y="1.6" width="4.2" height="3" className="minivan-icon-cut" />
+      <path d="M 7 3 L 9.5 5 L 9.5 9.5 L 11 9.5 L 11 4" className="minivan-icon-line" />
+    </g>
+  );
+}
+
+/** P R N D: D lights while the agent is working, P while it is parked. */
+function Prndl({ active }: { active: boolean }) {
+  const lit = active ? 'D' : 'P';
+  return (
+    <span className="minivan-prndl">
+      {['P', 'R', 'N', 'D'].map((g) => (
+        <span key={g} className={g === lit ? 'minivan-gear minivan-gear-lit' : 'minivan-gear'}>
+          {g}
+        </span>
+      ))}
     </span>
   );
 }
 
-function Light({ value, label }: { value: string; label: string }) {
+/** Amber message centre: the one most urgent line, from real data only. */
+function MessageCenter({ snapshot, agents }: { snapshot: UsageSnapshot | null; agents: AgentUsage[] }) {
+  const low = agents.filter((a) => a.limits[0] && a.limits[0].percentUsed >= LOW_FUEL);
+  let line: string;
+  if (!snapshot) line = 'SCANNING…';
+  else if (agents.length === 0) line = 'NO AGENTS FOUND';
+  else if (low.length) line = `LOW FUEL ${low[0].name.toUpperCase()}${low.length > 1 ? ` +${low.length - 1}` : ''}`;
+  else line = `${agents.length} AGENT${agents.length === 1 ? '' : 'S'} · ${agents.filter((a) => a.activity === 'active').length} IN DRIVE`;
   return (
-    <div className="minivan-light">
-      <dd>{value}</dd>
-      <dt>
-        <span className="minivan-lamp" aria-hidden="true" />
-        {label}
-      </dt>
+    <div className="minivan-msg">
+      <svg className="minivan-msg-lamp" viewBox="0 0 12 12" aria-hidden="true">
+        <PumpLamp x={0.5} y={0.5} lit={low.length > 0} />
+      </svg>
+      <span className="minivan-ellipsis">{line}</span>
     </div>
+  );
+}
+
+/** Teal odometer: today's tokens across every agent, and a 7-day trip reading. */
+function Odometer({ snapshot }: { snapshot: UsageSnapshot | null }) {
+  const today = snapshot ? splitUnit(formatTokens(snapshot.totals.today.total)) : { digits: '--', unit: '' };
+  return (
+    <div className="minivan-odo">
+      <span className="minivan-odo-tag" aria-hidden="true">
+        TODAY
+      </span>
+      <Segments text={today.digits} cells={4} height={24} label={snapshot ? `${formatTokens(snapshot.totals.today.total)} tokens today` : 'No reading yet'} />
+      <span className="minivan-odo-unit" aria-hidden="true">
+        {today.unit}
+        <small>TOK</small>
+      </span>
+      {snapshot && (
+        <span className="minivan-odo-trip">
+          <span aria-hidden="true">TRIP 7D</span>
+          <span className="minivan-sr">Last 7 days:</span> {formatTokens(snapshot.totals.last7Days.total)}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/* ---------- compact summary: the radio head unit ---------- */
+
+function Radio({ snapshot, actions }: SkinProps) {
+  const agents = (snapshot?.agents ?? []).slice(0, 4);
+  const today = snapshot ? splitUnit(formatTokens(snapshot.totals.today.total)) : { digits: '--', unit: '' };
+  return (
+    <div className="minivan-card minivan-compact minivan-radio">
+      <Freshener />
+      <div className="minivan-faceplate">
+        <div className="minivan-radio-top">
+          <Knob label="PWR" />
+          <div className="minivan-radio-vfd">
+            <span className="minivan-vfd-tag" aria-hidden="true">
+              TODAY
+            </span>
+            <Segments text={today.digits} cells={4} height={26} label={snapshot ? `${formatTokens(snapshot.totals.today.total)} tokens today` : 'No reading yet'} />
+            <span className="minivan-vfd-unit" aria-hidden="true">
+              {today.unit}
+              <small>TOK</small>
+            </span>
+          </div>
+        </div>
+        {agents.length > 0 && (
+          <div className={`minivan-presets minivan-presets-${agents.length}`}>
+            {agents.map((agent, i) => (
+              <PresetKey key={agent.id} agent={agent} preset={i + 1} onOpen={actions.openDetails} />
+            ))}
+          </div>
+        )}
+        {!snapshot && <p className="minivan-plate-note">Scanning for agents…</p>}
+        {snapshot && agents.length === 0 && (
+          <p className="minivan-plate-note">No agent usage found yet. Use Claude Code or Codex once, and it shows up here.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Knob({ label }: { label: string }) {
+  return (
+    <span className="minivan-knob-wrap" aria-hidden="true">
+      <span className="minivan-knob">
+        <span className="minivan-knob-cap" />
+      </span>
+      <span className="minivan-knob-label">{label}</span>
+    </span>
+  );
+}
+
+function PresetKey({ agent, preset, onOpen }: { agent: AgentUsage; preset: number; onOpen(id: string): void }) {
+  const limit = agent.limits[0];
+  const counter = limit ? undefined : agent.counters?.[0];
+  const offline = agent.status !== 'connected';
+  const low = !!limit && limit.percentUsed >= LOW_FUEL;
+  let readout: ReactNode = <span className="minivan-key-dash">—</span>;
+  if (!offline && limit) {
+    readout = (
+      <>
+        <SegGlyphsHtml text={String(100 - clampPct(limit.percentUsed))} cells={3} height={17} className={low ? 'minivan-amber' : 'minivan-teal'} />
+        <span className="minivan-key-unit">% LEFT</span>
+        {low && <span className="minivan-key-low">LOW</span>}
+      </>
+    );
+  } else if (!offline && counter) {
+    readout = (
+      <>
+        <SegGlyphsHtml text={segText(formatCounter(counter))} cells={3} height={17} className="minivan-teal" />
+        <span className="minivan-key-unit">{counter.label.split(' ')[0].toUpperCase()}</span>
+      </>
+    );
+  }
+  return (
+    <button type="button" className="minivan-key minivan-key-btn minivan-preset" style={agentStyle(agent)} onClick={() => onOpen(agent.id)} aria-label={presetLabel(agent)}>
+      <span className="minivan-key-head" aria-hidden="true">
+        <span className="minivan-key-num">{preset}</span>
+        <span className="minivan-swatch" />
+        <span className="minivan-ellipsis">{agent.name}</span>
+      </span>
+      <span className="minivan-key-lcd" aria-hidden="true">
+        {readout}
+      </span>
+    </button>
+  );
+}
+
+/* ---------- details (back): the overhead console and its drop-down screen ---------- */
+
+function Console({ mode, preferences, actions, agent }: SkinProps & { agent: AgentUsage }) {
+  const compact = mode === 'compact';
+  const showReset = preferences.showResetTimes;
+  const offline = agent.status !== 'connected';
+  const limits = offline ? [] : agent.limits.slice(0, compact ? 1 : 2);
+  const counters = offline || limits.length ? [] : (agent.counters ?? []).slice(0, compact ? 1 : 2);
+  const today = splitUnit(formatTokens(agent.today.total));
+
+  return (
+    <div className={`minivan-card minivan-${mode} minivan-console`} style={agentStyle(agent)}>
+      <div className="minivan-headliner">
+        {!compact && <Grille />}
+        <div className="minivan-strip">
+          <button type="button" className="minivan-key minivan-key-btn minivan-back" onClick={actions.back} aria-label="Flip card back to all agents">
+            <span aria-hidden="true">◀◀</span> {compact ? 'ALL' : 'ALL AGENTS'}
+          </button>
+          <div className="minivan-strip-vfd">
+            <span className="minivan-strip-name">
+              <span className="minivan-swatch" />
+              <span className="minivan-ellipsis">{agent.name.toUpperCase()}</span>
+            </span>
+            <Segments text={today.digits} cells={4} height={20} label={`${formatTokens(agent.today.total)} tokens today`} />
+            <span className="minivan-vfd-unit" aria-hidden="true">
+              {today.unit}
+              <small>TOK</small>
+            </span>
+          </div>
+          {agent.plan && <span className="minivan-key minivan-plan">{agent.plan.toUpperCase()}</span>}
+          {!compact && (
+            <span className="minivan-strip-blanks" aria-hidden="true">
+              <span className="minivan-key minivan-blank" />
+              <span className="minivan-key minivan-blank" />
+            </span>
+          )}
+        </div>
+      </div>
+      <Freshener />
+      <div className="minivan-cloth">
+        <span className="minivan-hinge minivan-hinge-l" aria-hidden="true" />
+        <span className="minivan-hinge minivan-hinge-r" aria-hidden="true" />
+        <div className="minivan-screen">
+          <div className="minivan-panel">
+            <div className="minivan-panel-top">
+              <div className="minivan-gauges">
+                {limits.map((limit, i) => (
+                  <ScreenGauge key={limit.label} limit={limit} kind={i === 0 ? 'fuel' : 'temp'} showReset={showReset} agent={agent} />
+                ))}
+                {counters.map((counter) => (
+                  <CounterReadout key={counter.label} counter={counter} showReset={showReset} />
+                ))}
+                {limits.length === 0 && counters.length === 0 && (
+                  <p className="minivan-panel-note">
+                    <span className="minivan-panel-dash">—</span>
+                    {offline ? agent.note ?? `${agent.name} has no usage to read.` : `No plan limits reported by ${agent.name}.`}
+                  </p>
+                )}
+              </div>
+              {compact ? <HourStrip values={agent.hourly} /> : <Models agent={agent} />}
+            </div>
+            <Lamps agent={agent} />
+            {!compact && <HourStrip values={agent.hourly} />}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Grille() {
+  const dots: [number, number][] = [];
+  for (let y = -44; y <= 44; y += 6) {
+    for (let x = -44; x <= 44; x += 6) if (x * x + y * y <= 42 * 42) dots.push([x, y]);
+  }
+  return (
+    <svg className="minivan-grille" viewBox="-50 -50 100 100" aria-hidden="true">
+      <circle r="49" className="minivan-grille-rim" />
+      <circle r="45" className="minivan-grille-mesh" />
+      {dots.map(([x, y]) => (
+        <circle key={`${x},${y}`} cx={x} cy={y} r="1.5" className="minivan-grille-dot" />
+      ))}
+    </svg>
+  );
+}
+
+function ScreenGauge({ limit, kind, showReset, agent }: { limit: LimitWindow; kind: 'fuel' | 'temp'; showReset: boolean; agent: AgentUsage }) {
+  const used = clampPct(limit.percentUsed);
+  const reset = showReset ? formatReset(limit) : undefined;
+  const label = kind === 'fuel' ? `${agent.name}: ${100 - used}% of ${limit.label} limit left` : `${agent.name}: ${used}% of ${limit.label} limit used`;
+  return (
+    <div className="minivan-sgauge">
+      <svg className="minivan-sgauge-face" viewBox="0 0 120 120" role="img" aria-label={reset ? `${label}, ${reset}` : label}>
+        <circle cx="60" cy="60" r="59" className="minivan-bezel" />
+        <circle cx="60" cy="60" r="56" className="minivan-bezel-shadow" />
+        <circle cx="60" cy="60" r="53" className="minivan-face-disc" />
+        {kind === 'fuel' ? <FuelDial limit={limit} /> : <TempDial used={used} />}
+      </svg>
+      <span className="minivan-sgauge-label minivan-ellipsis">{limit.label}</span>
+      {reset && <span className="minivan-sgauge-reset minivan-ellipsis">{reset}</span>}
+    </div>
+  );
+}
+
+/** The second limit as a temperature gauge: C to H, red zone near H. The needle shows the share used. */
+function TempDial({ used }: { used: number }) {
+  const at = (v: number) => -90 + v * 1.8;
+  const hot = used >= LOW_FUEL;
+  return (
+    <g>
+      <path d={arcPath(60, at(80), at(100), 47)} className="minivan-red-zone" />
+      {[0, 12.5, 25, 37.5, 50, 62.5, 75, 87.5, 100].map((v) => {
+        const major = v % 50 === 0;
+        const [x1, y1] = polar(60, at(v), 49);
+        const [x2, y2] = polar(60, at(v), major ? 40 : 44);
+        return <line key={v} x1={x1} y1={y1} x2={x2} y2={y2} className={v >= 80 ? 'minivan-tick-red' : major ? 'minivan-tick-major' : 'minivan-tick'} />;
+      })}
+      <text x="17" y="74" className="minivan-dial-letter">
+        C
+      </text>
+      <text x="103" y="74" className="minivan-dial-letter">
+        H
+      </text>
+      <g transform="translate(55 77)" className={hot ? 'minivan-lamp-lit-red' : 'minivan-lamp-off'}>
+        <rect x="3.6" y="0" width="2.8" height="9" rx="1.4" className="minivan-icon-fill" />
+        <circle cx="5" cy="10" r="2.6" className="minivan-icon-fill" />
+        <path d="M 0 13.5 Q 2.5 12 5 13.5 T 10 13.5" className="minivan-icon-line" />
+      </g>
+      <text x="60" y="105" className="minivan-dial-value">
+        {used}%<tspan className="minivan-dial-value-unit"> USED</tspan>
+      </text>
+      <g transform={`rotate(${at(used)} 60 60)`}>
+        <path d="M 58.4 66 L 59.4 16 L 60.6 16 L 61.6 66 Z" className="minivan-needle-agent" />
+      </g>
+      <circle cx="60" cy="60" r="7" className="minivan-hub" />
+    </g>
+  );
+}
+
+/** A total with no allowance: a number in segment digits, never a gauge. */
+function CounterReadout({ counter, showReset }: { counter: UsageCounter; showReset: boolean }) {
+  const reset = showReset ? formatReset(counter) : undefined;
+  return (
+    <div className="minivan-counter">
+      <span className="minivan-counter-label minivan-ellipsis">{counter.label}</span>
+      <span className="minivan-counter-window">
+        <Segments text={segText(formatCounter(counter))} cells={5} height={24} label={`${counter.label}: ${formatCounter(counter)}`} />
+      </span>
+      {counter.scope && <span className="minivan-counter-sub minivan-ellipsis">{counter.scope}</span>}
+      {reset && <span className="minivan-counter-sub minivan-ellipsis">{reset}</span>}
+    </div>
+  );
+}
+
+function Models({ agent }: { agent: AgentUsage }) {
+  const models = agent.modelsToday.slice(0, 3);
+  const total = agent.modelsToday.reduce((n, m) => n + m.total, 0);
+  return (
+    <div className="minivan-models">
+      <span className="minivan-panel-tag">MODELS</span>
+      {models.length === 0 && <span className="minivan-panel-quiet">No usage yet today.</span>}
+      {models.map((m) => {
+        const share = total ? Math.round((m.total / total) * 100) : 0;
+        return (
+          <div key={m.model} className="minivan-model">
+            <span className="minivan-model-top">
+              <span className="minivan-ellipsis">{formatModel(m.model)}</span>
+              <span className="minivan-model-num">
+                {formatTokens(m.total)} <b>{share}%</b>
+              </span>
+            </span>
+            <BlockBar share={share} />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** An LCD bar graph of 20 blocks; unlit blocks stay faintly visible like a real display. */
+function BlockBar({ share }: { share: number }) {
+  const lit = Math.round(share / 5);
+  return (
+    <span className="minivan-blocks" aria-hidden="true">
+      {Array.from({ length: 20 }, (_, i) => (
+        <span key={i} className={i < lit ? 'minivan-block minivan-block-on' : 'minivan-block'} />
+      ))}
+    </span>
+  );
+}
+
+/** One boxless row of dash tell-tales with their readings beside them. Only the activity lamp lights, while the agent works. */
+function Lamps({ agent }: { agent: AgentUsage }) {
+  const active = agent.activity === 'active';
+  return (
+    <dl className="minivan-telltales">
+      <Lamp icon="seat" lit={active} value={String(agent.sessionsToday)} label="SESSIONS" status={active ? 'ACTIVE' : undefined} />
+      <Lamp icon="wrench" value={agent.toolCallsToday.toLocaleString('en-US')} label="TOOL CALLS" />
+      <Lamp icon="recirc" value={formatCacheHit(agent)} label="CACHE HIT" />
+      <Lamp icon="exhaust" value={formatTokens(agent.today.output)} label="OUTPUT" />
+    </dl>
+  );
+}
+
+const LAMP_ICONS: Record<string, ReactNode> = {
+  seat: (
+    <>
+      <path d="M 6 2.5 Q 9 2 9.5 5 L 10.5 12 L 16 12.5 Q 17.5 13 17 15 L 16.5 17.5 L 8 17.5 Q 6 17.5 5.8 15.5 L 4.5 5 Q 4.3 3 6 2.5 Z" className="minivan-icon-fill" />
+    </>
+  ),
+  wrench: (
+    <path d="M 14.5 2.5 A 4.5 4.5 0 0 0 10.4 8.4 L 3 15.8 A 1.6 1.6 0 0 0 5.2 18 L 12.6 10.6 A 4.5 4.5 0 0 0 18.5 6.5 L 16 9 L 13 8 L 12 5 Z" className="minivan-icon-fill" />
+  ),
+  recirc: (
+    <>
+      <path d="M 3 14 Q 3 5 11 5 Q 17 5 17 10 Q 17 14 12 14 L 8 14" className="minivan-icon-line" />
+      <path d="M 9.5 11 L 6 14 L 9.5 17" className="minivan-icon-line" />
+      <path d="M 2 17.5 L 18 17.5" className="minivan-icon-line" />
+    </>
+  ),
+  exhaust: (
+    <>
+      <rect x="2" y="8" width="9" height="5" rx="1" className="minivan-icon-fill" />
+      <path d="M 13 7 Q 15 8.5 13 10.5 Q 11 12.5 13 14" className="minivan-icon-line" />
+      <path d="M 16.5 6 Q 18.5 8 16.5 10.5 Q 14.5 13 16.5 15" className="minivan-icon-line" />
+    </>
+  ),
+};
+
+function Lamp({ icon, lit, value, label, status }: { icon: string; lit?: boolean; value: string; label: string; status?: string }) {
+  return (
+    <div className="minivan-telltale">
+      <svg className="minivan-telltale-icon" viewBox="0 0 20 20" aria-hidden="true">
+        <g className={lit ? 'minivan-lamp-lit-green' : 'minivan-telltale-off'}>{LAMP_ICONS[icon]}</g>
+      </svg>
+      <dt>{label}</dt>
+      <dd>
+        {value}
+        {status && <span className="minivan-telltale-status"> {status}</span>}
+      </dd>
+    </div>
+  );
+}
+
+function HourStrip({ values }: { values: number[] }) {
+  const max = Math.max(1, ...values);
+  const peak = Math.max(0, ...values);
+  return (
+    <div className="minivan-hours">
+      <span className="minivan-panel-tag" aria-hidden="true">
+        24H
+      </span>
+      <div className="minivan-hour-bars" role="img" aria-label={`Tokens per hour, last 24 hours, oldest first: ${values.map(formatTokens).join(', ')}`}>
+        {values.map((v, i) => (
+          <span key={i} className={`minivan-hour ${i === values.length - 1 ? 'minivan-hour-now' : ''}`}>
+            <span className="minivan-hour-fill" style={{ height: `${v > 0 ? Math.max(8, (v / max) * 100) : 0}%` }} />
+          </span>
+        ))}
+      </div>
+      <span className="minivan-hours-peak" aria-hidden="true">
+        PEAK
+        <b>{formatTokens(peak)}</b>
+      </span>
+    </div>
+  );
+}
+
+/* ---------- segment digits ---------- */
+
+const SEG_MAP: Record<string, string> = {
+  '0': 'abcdef',
+  '1': 'bc',
+  '2': 'abdeg',
+  '3': 'abcdg',
+  '4': 'bcfg',
+  '5': 'acdfg',
+  '6': 'acdefg',
+  '7': 'abc',
+  '8': 'abcdefg',
+  '9': 'abcdfg',
+  '-': 'g',
+  ' ': '',
+};
+const SEG_T = 2.2;
+const SEG_G = 0.45;
+const hSeg = (y: number) => {
+  const [x1, x2, h] = [1 + SEG_G, 11 - SEG_G, SEG_T / 2];
+  return `M ${x1} ${y} L ${x1 + h} ${y - h} L ${x2 - h} ${y - h} L ${x2} ${y} L ${x2 - h} ${y + h} L ${x1 + h} ${y + h} Z`;
+};
+const vSeg = (x: number, y1: number, y2: number) => {
+  const [a, b, h] = [y1 + SEG_G, y2 - SEG_G, SEG_T / 2];
+  return `M ${x} ${a} L ${x + h} ${a + h} L ${x + h} ${b - h} L ${x} ${b} L ${x - h} ${b - h} L ${x - h} ${a + h} Z`;
+};
+const SEGMENTS: [string, string][] = [
+  ['a', hSeg(1)],
+  ['b', vSeg(11, 1, 10)],
+  ['c', vSeg(11, 10, 19)],
+  ['d', hSeg(19)],
+  ['e', vSeg(1, 10, 19)],
+  ['f', vSeg(1, 1, 10)],
+  ['g', hSeg(10)],
+];
+const CELL_W = 14;
+const CELL_H = 20;
+
+function glyphs(text: string, cells: number): { on: string; dp: boolean }[] {
+  const out: { on: string; dp: boolean }[] = [];
+  for (const ch of text) {
+    if (ch === '.' && out.length) out[out.length - 1].dp = true;
+    else out.push({ on: SEG_MAP[ch] ?? '', dp: false });
+  }
+  while (out.length < cells) out.unshift({ on: '', dp: false });
+  return out;
+}
+
+/** Seven-segment digits drawn inside an existing SVG. Every cell keeps an unlit 8 behind it. */
+function SegGlyphs({ text, cells, x, y, height, className }: { text: string; cells: number; x: number; y: number; height: number; className: string }) {
+  const scale = height / CELL_H;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`} className={`minivan-seg ${className}`}>
+      {glyphs(text, cells).map((g, i) => (
+        <g key={i} transform={`translate(${i * CELL_W + 1.2} 0) skewX(-6)`}>
+          {SEGMENTS.map(([name, d]) => (
+            <path key={name} d={d} className={g.on.includes(name) ? 'minivan-seg-on' : 'minivan-seg-off'} />
+          ))}
+          <circle cx="12.6" cy="19" r="1.15" className={g.dp ? 'minivan-seg-on' : 'minivan-seg-off'} />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** Segment digits as an inline element (no screen-reader text; the parent labels it). */
+function SegGlyphsHtml({ text, cells, height, className }: { text: string; cells: number; height: number; className: string }) {
+  const n = Math.max(cells, glyphs(text, 0).length);
+  return (
+    <svg className="minivan-seg-svg" viewBox={`0 0 ${n * CELL_W} ${CELL_H}`} height={height} width={(height * n * CELL_W) / CELL_H} aria-hidden="true">
+      <SegGlyphs text={text} cells={n} x={0} y={0} height={CELL_H} className={className} />
+    </svg>
+  );
+}
+
+/** Segment digits with the real value as text for screen readers. */
+function Segments({ text, cells, height, label }: { text: string; cells: number; height: number; label: string }) {
+  return (
+    <span className="minivan-segments">
+      <SegGlyphsHtml text={text} cells={cells} height={height} className="minivan-teal" />
+      <span className="minivan-sr">{label}</span>
+    </span>
   );
 }
 
 /* ---------- shared pieces ---------- */
-
-function Card({ mode, style, children }: { mode: string; style?: CSSProperties; children: ReactNode }) {
-  return (
-    <div className={`minivan-card minivan-${mode}`} style={style}>
-      {children}
-    </div>
-  );
-}
-
-function LiveLamp({ live }: { live: boolean }) {
-  return (
-    <span className="minivan-eyebrow">
-      <span className={`minivan-dot ${live ? 'minivan-dot-live' : ''}`} aria-hidden="true" />
-      {live ? 'LIVE · ENGINE ON' : 'IDLE · PARKED'}
-    </span>
-  );
-}
-
-function Counter({ label, value, unit, small }: { label: string; value: string; unit: string; small?: boolean }) {
-  return (
-    <span className={`minivan-counter ${small ? 'minivan-counter-small' : ''}`}>
-      <span className="minivan-label">{label}</span>
-      <span className="minivan-vfd minivan-counter-window">
-        <strong>{value}</strong>
-        <span className="minivan-counter-unit">{unit}</span>
-      </span>
-    </span>
-  );
-}
-
-function Bars({ values, highlightLast, label }: { values: number[]; highlightLast: number; label: string }) {
-  const max = Math.max(1, ...values);
-  return (
-    <div className="minivan-bars" role="img" aria-label={`${label}: ${values.map(formatTokens).join(', ')}`}>
-      {values.map((v, i) => (
-        <span key={i} className={`minivan-bar ${i >= values.length - highlightLast ? 'minivan-bar-now' : ''}`} style={{ height: `${Math.max(6, (v / max) * 100)}%` }} />
-      ))}
-    </div>
-  );
-}
 
 /** A generic hanging pine air freshener. Purely decorative. */
 function Freshener() {
@@ -412,43 +834,92 @@ function Freshener() {
   );
 }
 
-/** "0.1 credits this month · 16d" for an agent with a counter and no limit. */
-function counterText(agent: AgentUsage, showReset: boolean): string | undefined {
-  const counter = agent.counters?.[0];
-  if (!counter) return undefined;
-  const reset = showReset ? formatReset(counter)?.replace('resets in ', '') : undefined;
-  return [`${formatCounter(counter)} ${counter.label.toLowerCase()}`, reset].filter(Boolean).join(' · ');
-}
-
-function presetCounter(agent: AgentUsage): string | undefined {
-  const counter = agent.counters?.[0];
-  return counter && `${formatCounter(counter)} ${counter.label.split(' ')[0].toUpperCase()}`;
-}
-
-function limitLabel(agent: AgentUsage): string {
+function podLabel(agent: AgentUsage, showReset: boolean): string {
+  const gear = agent.activity === 'active' ? 'in drive, active' : 'parked, idle';
   const limit = agent.limits[0];
-  return limit ? `${agent.name} ${limit.percentUsed}% of ${limit.label} limit` : `${agent.name}: no limit reported`;
+  const counter = agent.counters?.[0];
+  let reading: string;
+  if (agent.status !== 'connected') reading = agent.note ?? 'no usage to read';
+  else if (limit) {
+    const reset = showReset ? formatReset(limit) : undefined;
+    reading = `${100 - clampPct(limit.percentUsed)}% of ${limit.label} limit left${limit.percentUsed >= LOW_FUEL ? ', low' : ''}${reset ? `, ${reset}` : ''}`;
+  } else if (counter) {
+    const reset = showReset ? formatReset(counter) : undefined;
+    reading = `${formatCounter(counter)} ${counter.label.toLowerCase()}${counter.scope ? ` (${counter.scope})` : ''}${reset ? `, ${reset}` : ''}`;
+  } else reading = 'no limit reported';
+  return `${agent.name}: ${reading}, ${gear}. Show details`;
 }
 
-/** Degrees clockwise from 12 o'clock for a 0–100 value on a 270° sweep. */
-function angle(value: number): number {
-  return -135 + value * 2.7;
+function presetLabel(agent: AgentUsage): string {
+  const limit = agent.limits[0];
+  const counter = agent.counters?.[0];
+  let reading = 'no limit reported';
+  if (agent.status !== 'connected') reading = agent.note ?? 'no usage to read';
+  else if (limit) reading = `${100 - clampPct(limit.percentUsed)}% of ${limit.label} limit left${limit.percentUsed >= LOW_FUEL ? ', low' : ''}`;
+  else if (counter) reading = `${formatCounter(counter)} ${counter.label.toLowerCase()}`;
+  return `Preset: ${agent.name}, ${reading}. Show details`;
 }
 
-function polar(value: number, r: number): [number, number] {
-  const rad = (angle(value) * Math.PI) / 180;
-  return [70 + r * Math.sin(rad), 70 - r * Math.cos(rad)];
+function shortReset(limit: LimitWindow): string | undefined {
+  return formatReset(limit)?.replace('resets in ', '').replace('resets ', '');
 }
 
-function arc(from: number, to: number, r: number): string {
-  const [x1, y1] = polar(from, r);
-  const [x2, y2] = polar(to, r);
-  return `M ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2}`;
+/** "Weekly · all models" → "WEEKLY", short enough for a gauge face. */
+function shortLabel(label: string): string {
+  return truncate(label.split(' · ')[0].toUpperCase(), 8);
 }
 
-function dayLetter(date: string): string {
-  const [y, m, d] = date.split('-').map(Number);
-  return DAY_LETTERS[new Date(y, m - 1, d).getDay()] ?? '';
+function truncate(text: string, max: number): string {
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+function wrap(text: string, width: number, lines: number): string[] {
+  const out: string[] = [];
+  let line = '';
+  for (const word of text.split(/\s+/)) {
+    if (line && (line + ' ' + word).length > width) {
+      out.push(line);
+      line = word;
+    } else line = line ? `${line} ${word}` : word;
+  }
+  if (line) out.push(line);
+  if (out.length > lines) out.splice(lines - 1, out.length, truncate(out.slice(lines - 1).join(' '), width));
+  return out;
+}
+
+/** "33.9M" → digits "33.9" and unit "M". */
+function splitUnit(formatted: string): { digits: string; unit: string } {
+  const m = formatted.match(/^([\d.]+)(\D*)$/);
+  return m ? { digits: m[1], unit: m[2] } : { digits: '', unit: formatted };
+}
+
+/** Segment-safe text: drop thousands separators (the screen-reader label keeps them). */
+function segText(text: string): string {
+  return text.replace(/,/g, '');
+}
+
+function clampPct(pct: number): number {
+  return Math.round(Math.min(100, Math.max(0, pct)));
+}
+
+/** The smallest 1, 2 or 5 × 10ⁿ at or above the value, so the needle always has room. */
+function niceMax(value: number): number {
+  const v = Math.max(1_000, value);
+  const p = 10 ** Math.floor(Math.log10(v));
+  for (const m of [1, 2, 5, 10]) if (m * p >= v) return m * p;
+  return 10 * p;
+}
+
+/** A point at `deg` clockwise from 12 o'clock, `r` from a centre at (c, c). */
+function polar(c: number, deg: number, r: number): [number, number] {
+  const rad = (deg * Math.PI) / 180;
+  return [c + r * Math.sin(rad), c - r * Math.cos(rad)];
+}
+
+function arcPath(c: number, from: number, to: number, r: number): string {
+  const [x1, y1] = polar(c, from, r);
+  const [x2, y2] = polar(c, to, r);
+  return `M ${x1} ${y1} A ${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${x2} ${y2}`;
 }
 
 function agentStyle(agent: AgentUsage): CSSProperties {
